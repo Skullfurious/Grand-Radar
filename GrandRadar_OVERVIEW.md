@@ -53,14 +53,14 @@ Licensing: **GPL-3.0-or-later** (`LICENSE`). Every data source and optional inte
 
 ## Other addons
 
-Used through their public APIs only, as optional dependencies (`OptionalDeps: GrandNavigator, QuestieDB`). Everything works without them.
+Used through their public APIs only, as optional dependencies (`OptionalDeps: GrandNavigator, QuestieDB, GrandCompassHUD`). Everything works without them.
 
 - **Grand Navigator** — when installed, `RadarSource.lua` reads `GrandNavigatorAPI.OverlayRoutes(map)` for active walking routes, `Radar.lua` reads `OverlayLook` for matching line styling, and `RadarMarks.lua` reads `GrandNavigatorAPI.BeaconTarget()` to draw the active destination beacon (clamped to the radar edge when beyond view radius).
 - **QuestieDB** — when installed, `QuestieBridge.lua` reads `LibQuestieDB` (contract 2) live with zero duplicated databases to feed `Places.lua` (quest givers, turn-ins, objectives, and service NPCs).
 
 ## File layout
 
-Load order is `GrandRadar/GrandRadar.toc`: `Core.lua`, `Atlas.lua`, `AtlasRegions.lua`, `QuestieBridge.lua`, `Places.lua`, `Radar.lua`, `RadarSource.lua`, `RadarMarks.lua`, `Keys.lua`, `Settings.lua`, `Commands.lua` (plus `Bindings.xml` and `media/*.tga`).
+Load order is `GrandRadar/GrandRadar.toc`: `Core.lua`, `Atlas.lua`, `AtlasRegions.lua`, `QuestieBridge.lua`, `Places.lua`, `Radar.lua`, `RadarSource.lua`, `RadarMarks.lua`, `Themes.lua`, `Keys.lua`, `Settings.lua`, `Commands.lua` (plus `Bindings.xml` and `media/*.tga`).
 
 - `Core.lua` — `GrandRadarDB` and one-time migration from `GrandNavigatorDB.opts`, secret-value guards (`Finite`, `GoodNumber`, `GoodXY`), `GR.Global`/`GR.fakes`, `GR.PlayerWorld`/`GR.World`/`GR.Facing`, `GR.LoadAddon`, frame-guarded coroutine scheduler (`GR.Run`/`GR.Slice`, 2.5 ms budget), event bus (`GR.On`), copyable diagnostics popup (`GR.ShowText`), continent atlas preload
 - `Atlas.lua` — format-5 tile Base64/zlib decoder, 64-yard block LRU cache (`maxBlocks = 150`, `maxTiles = 3`), LoadOnDemand data pack loader, fill image UV lookup
@@ -70,6 +70,7 @@ Load order is `GrandRadar/GrandRadar.toc`: `Core.lua`, `Atlas.lua`, `AtlasRegion
 - `Radar.lua` — core overlay renderer (hardware-scaled 64-yard cells at `LAYOUT_SCALE = 4`, layer opacities, edge fade mask, shatter decay, pan/auto-recenter, player arrow and vision cone, diagnostics recorder); decoupled from navigation via `Radar.SetSource`
 - `RadarSource.lua` — bridges `Atlas` and `GrandNavigatorAPI.OverlayRoutes` into `Radar.lua`, plus collinear wall segment merging (`Source.Merge`) and detail thinning (`full`/`balanced`/`light`)
 - `RadarMarks.lua` — overlay icons, objective diamonds, collision-avoiding labels, and clamped active beacon
+- `Themes.lua` — color themes matching Grand Compass HUD; reads `GrandCompassHUDDB` for saved themes and the match option
 - `Keys.lua`, `Bindings.xml` — tap-to-toggle, hold + wheel zoom, hold + left-drag pan, first-login `` ` `` binding
 - `Settings.lua` — Grand Compass HUD-aligned 3-column Blizzard Options canvas, movable live-preview popout (`/gradar config`), click-to-type numeric boxes, 5 built-in presets (`Default`, `Minimal`, `High Contrast`, `City Detail`, `Performance`) and custom saved presets
 - `Commands.lua` — `/gradar` and `/gr` slash command dispatcher and `PLAYER_LOGIN` radar startup

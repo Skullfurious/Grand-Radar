@@ -15,6 +15,7 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
   - `GrandRadar_Data_ZI` — Zephras Isle
 - **Smooth Hardware-Scaled Zoom & Pan** — Cells lay out once at a fixed world scale; zooming magnifies smoothly without rebuilding geometry, while off-screen cell culling, wall merging, detail levels, and a configurable texture budget keep framerates steady.
 - **Grand Compass HUD–Aligned Options & Presets** — Three-column Blizzard Options canvas (`Esc > Options > AddOns > Grand Radar`) plus a movable live-preview popout (`/gradar config`) with click-to-type numeric boxes and 5 built-in presets (`Default`, `Minimal`, `High Contrast`, `City Detail`, `Performance`) alongside custom saved presets.
+- **Themes** — Color themes matching Grand Compass HUD, including its saved themes, with an option to follow whatever Compass HUD is showing.
 - **Optional Companion Integrations** — Zero hard dependencies:
   - **Grand Navigator** — Automatically draws active walking routes (matching your chosen line style) and the active beacon target via `GrandNavigatorAPI`.
   - **QuestieDB** — Optionally displays available quest givers (`!`), turn-ins (`?`), quest objective diamonds, and nearby service NPCs (vendors, repair, inns, flight masters, banks, trainers) directly from `LibQuestieDB` with zero duplicated databases.
@@ -35,7 +36,7 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
 
 ## Controls & Key Bindings
 
-Configure under `Esc > Key Bindings > AddOns > Grand Radar` (binds `` ` `` on first run if unbound):
+Change the toggle key with the Hotkey button in `/gradar`, or under `Esc > Key Bindings > AddOns > Grand Radar` (`` ` `` is bound by default when free):
 
 | Action | Gesture |
 |---|---|

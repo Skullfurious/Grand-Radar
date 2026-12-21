@@ -13,7 +13,7 @@ Single author (`skullfurious`). Aimed at a polished public release.
 1. **Saved user presets are lossless between updates.** Never delete, rename, reorder or rewrite `GrandRadarDB.presets` in any update, migration or reset path. Only the user's explicit Delete action removes a saved preset.
 2. **Only change addons the author wrote.** Other addons in `Interface\AddOns\` are read, never modified.
 3. **Generated atlas data is never edited by hand.** `GrandRadar/AtlasRegions.lua` and `GrandRadar_Data_*` (`Block*.lua` and `fill/*.tga`) are generated offline. Change the generator, regenerate, and keep the build number and recipe hash in the headers.
-4. **No hard dependencies.** `GrandNavigator` and `QuestieDB` are optional dependencies read only through their public APIs (`GrandNavigatorAPI` and `LibQuestieDB`). Everything in Grand Radar must work cleanly when either or both are absent.
+4. **No hard dependencies.** `GrandNavigator` and `QuestieDB` are optional dependencies read only through their public APIs (`GrandNavigatorAPI` and `LibQuestieDB`). `GrandCompassHUD` is optional too; `Themes.lua` reads its `GrandCompassHUDDB` saved variable and never writes it. Everything in Grand Radar must work cleanly when either or both are absent.
 5. **Do not push, tag or publish a release unless the user asks.**
 6. **Never register `COMBAT_LOG_EVENT_UNFILTERED`.** Forever blocks addons that register it.
 7. **Never call the game's own UI functions in a way that taints secure frames**, and never assign to client globals. Read client globals through `GR.Global(name)`; test overrides go in `GR.fakes`.

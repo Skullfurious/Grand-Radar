@@ -26,4 +26,5 @@ Because GPL-licensed sources feed the code and generation recipe, Grand Radar an
 ## Optional integrations
 
 - **Grand Navigator** (`GrandNavigator`): optional dependency. When present, Grand Radar reads `GrandNavigatorAPI.OverlayRoutes`, `OverlayLook` and `BeaconTarget` at run time to draw active walking routes and the destination beacon. No Grand Navigator code is included here.
+- **Grand Compass HUD** (`GrandCompassHUD`): optional dependency by the same author. Grand Radar's theme palettes are copied from it, and its saved settings are read at run time to follow its colors.
 - **QuestieDB** (`QuestieDB`): optional dependency. When present, Grand Radar reads its public `LibQuestieDB` library (contract 2) at run time for quest givers, turn-ins, objectives and service NPCs. No QuestieDB code or data is included here.

@@ -203,6 +203,8 @@ function Radar.Defaults()
   opts().radarFade, opts().radarShatter, opts().radarMark, opts().radarDrag, opts().radarArrowStyle, opts().radarWait = nil, nil, nil, nil, nil, nil
   opts().radarCull, opts().radarDetail, opts().radarMerge, opts().radarSeam = nil, nil, nil, nil
   opts().radarGivers, opts().radarObjectives, opts().radarServices, opts().radarNames = nil, nil, nil, nil
+  opts().radarTheme, opts().radarThemeMatch = nil, nil
+  if GN.Themes then GN.Themes.Apply() end
   pan[1], pan[2] = 0, 0
   if Radar.ApplyLive then Radar.ApplyLive() end
   if Radar.ApplyFade then Radar.ApplyFade() end
@@ -425,6 +427,8 @@ local function pixel(dt)
   return pixelSize
 end
 
+local tintPlayer
+
 -- Puts the mask on a texture, or takes it off, as the fade setting says.
 local function mask(tex)
   if not (frame and frame.mask and tex.AddMaskTexture) then return end
@@ -451,6 +455,14 @@ local function texture(pool)
     pool.tex[pool.n] = t
     counts.textures = counts.textures + 1
     mask(t)
+  end
+  if t.stamp ~= Radar.colorStamp then
+    t.stamp, t.col = Radar.colorStamp, nil
+    if pool.file then
+      t:SetVertexColor(pool.color[1], pool.color[2], pool.color[3], 1)
+    else
+      t:SetColorTexture(pool.color[1], pool.color[2], pool.color[3], 1)
+    end
   end
   if pool.want and t.col ~= pool.want then
     t.col = pool.want
@@ -539,6 +551,15 @@ local function build()
   frame.label:SetPoint("TOP", frame, "TOP", 0, -8)
   frame:Hide()
   place()
+  tintPlayer() -- a theme may have been applied before the frame existed
+end
+
+-- Puts the theme's tint on your arrow and cone.
+function tintPlayer()
+  local a, c = Radar.arrowColor, Radar.coneColor
+  if frame.arrow.SetDesaturated then frame.arrow:SetDesaturated(a ~= nil) end
+  frame.arrow:SetVertexColor(a and a[1] or 1, a and a[2] or 1, a and a[3] or 1, 1)
+  frame.cone:SetVertexColor(c and c[1] or 1, c and c[2] or 1, c and c[3] or 1, 1)
 end
 
 -- Cells ----------------------------------------------------------------------------------------------------------------------------------
@@ -1689,6 +1710,17 @@ function Radar.Rebuild()
   visible = false
   Radar.ApplyLive()
   return true
+end
+
+-- Tints your arrow and cone (nil puts their own artwork colours back), then redraws with the current colour tables.
+function Radar.SetColors(arrow, cone)
+  Radar.colorStamp = (Radar.colorStamp or 0) + 1
+  Radar.arrowColor, Radar.coneColor = arrow, cone
+  if not frame then return end
+  local b = Radar.BACKDROP_COLOR
+  frame.backdrop:SetColorTexture(b[1], b[2], b[3], 1)
+  tintPlayer()
+  Radar.Rebuild()
 end
 
 -- How many contour segments and wall segments are on the screen, how many route segments, how many cells are ready, and how many textures are masked of all made

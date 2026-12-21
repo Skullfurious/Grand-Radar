@@ -351,7 +351,7 @@ local function ListDropdown(parent, x, y, width, getLabel, getItems, onPick, pop
 
   local ROW = 22
   local popup = CreateFrame("Frame", popupName, UIParent)
-  popup:SetSize(pw, 160); popup:SetFrameStrata("FULLSCREEN_DIALOG"); popup:SetToplevel(true); popup:EnableMouse(true); popup:Hide()
+  popup:SetSize(pw, 160); popup:SetFrameStrata("FULLSCREEN_DIALOG"); popup:SetToplevel(true); popup:EnableMouse(true); popup:SetClampedToScreen(true); popup:Hide()
   local pb = popup:CreateTexture(nil, "BACKGROUND", nil, -1)
   pb:SetPoint("TOPLEFT", -1, 1); pb:SetPoint("BOTTOMRIGHT", 1, -1); pb:SetColorTexture(unpack(BORDER))
   local pbg = popup:CreateTexture(nil, "BACKGROUND"); pbg:SetAllPoints(); pbg:SetColorTexture(0.06, 0.06, 0.07, 0.98)
@@ -364,11 +364,14 @@ local function ListDropdown(parent, x, y, width, getLabel, getItems, onPick, pop
   local rows = {}
   local function Populate()
     local list = getItems()
+    -- long lists wrap into columns so they stay on screen
+    local cols = math.max(1, math.ceil(#list / 14))
+    local perCol = math.ceil(#list / cols)
     for i, item in ipairs(list) do
       local r = rows[i]
       if not r then
         r = CreateFrame("Button", nil, popup)
-        r:SetSize(pw - 8, ROW); r:SetPoint("TOPLEFT", 4, -4 - (i - 1) * ROW)
+        r:SetSize(pw - 8, ROW)
         r:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
         r.sel = r:CreateTexture(nil, "BACKGROUND"); r.sel:SetAllPoints(); r.sel:SetColorTexture(1, 0.82, 0, 0.15)
         r.fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -379,6 +382,8 @@ local function ListDropdown(parent, x, y, width, getLabel, getItems, onPick, pop
         end))
         rows[i] = r
       end
+      r:ClearAllPoints()
+      r:SetPoint("TOPLEFT", 4 + math.floor((i - 1) / perCol) * pw, -4 - ((i - 1) % perCol) * ROW)
       r.val, r.isHeader = item.value, item.header
       r.fs:SetText(item.text)
       if item.header then
@@ -391,7 +396,7 @@ local function ListDropdown(parent, x, y, width, getLabel, getItems, onPick, pop
       r:Show()
     end
     for i = #list + 1, #rows do rows[i]:Hide() end
-    popup:SetHeight(math.max(32, #list * ROW + 8))
+    popup:SetSize(pw * cols, math.max(32, perCol * ROW + 8))
   end
 
   btn:SetScript("OnClick", GR.Guard("settings", function()
@@ -437,12 +442,111 @@ local TIPS = {
   labels = "Opacity of names beside icons (0% = off).",
 }
 
+-- Hotkey button: click, then press the new key. Right-click clears the binding.
+local hotkeyStops = {}
+
+-- The game's short name for a key.
+local function keyLabel(key)
+  local fn = GR.Global("GetBindingText")
+  if fn then
+    local ok, text = pcall(fn, key)
+    if ok and type(text) == "string" and text ~= "" then return text end
+  end
+  return key
+end
+
+-- Builds the button that shows and rebinds the radar key.
+local function HotkeyButton(parent, x, y, w)
+  local capturing = false
+  local btn = Button(parent, "", x, y, w, function() end, "Radar Hotkey",
+    "Click, then press a key, key combination, middle or side mouse button. Esc cancels. Right-click clears. Applies to the key binding set this character uses.", "ANCHOR_TOP")
+
+  local function show()
+    if capturing then btn:SetText("Press a key (Esc cancels)"); return end
+    local key = GR.Keys.Current()
+    btn:SetText("Hotkey: " .. (key and keyLabel(key) or "not set"))
+  end
+
+  local function stop()
+    if not capturing then return end
+    capturing = false
+    btn:EnableKeyboard(false)
+    show()
+  end
+
+  local function apply(key)
+    local ok, why = GR.Keys.SetKey(key)
+    if not ok then GR.Print(why == "combat" and "the hotkey cannot be changed in combat" or "the game refused that key") end
+    S.Refresh()
+  end
+
+  local function choose(key)
+    stop()
+    local owner = GR.Keys.Owner(key)
+    if not owner then apply(key); return end
+    ShowDialog({
+      text = keyLabel(key) .. " is used by " .. tostring(GR.Global("BINDING_NAME_" .. owner) or owner) .. ". Use it for the radar instead?",
+      yes = "Replace",
+      onYes = function() apply(key) end,
+    })
+  end
+
+  btn:RegisterForClicks("AnyUp")
+  btn:SetScript("OnClick", GR.Guard("settings hotkey", function(_, button)
+    if capturing then
+      local n = button == "MiddleButton" and "3" or (button or ""):match("^Button(%d+)$")
+      if n then choose(GR.Keys.Chord("BUTTON" .. n)) else stop() end
+      return
+    end
+    local combat = GR.Global("InCombatLockdown")
+    if combat and combat() then GR.Print("the hotkey cannot be changed in combat"); return end
+    if button == "RightButton" then apply(nil); return end
+    capturing = true
+    btn:EnableKeyboard(true)
+    show()
+  end))
+  btn:SetScript("OnKeyDown", GR.Guard("settings hotkey", function(_, key)
+    if not capturing then return end
+    if key == "ESCAPE" then stop(); return end
+    local chord = GR.Keys.Chord(key)
+    if chord then choose(chord) end
+  end))
+  btn:EnableKeyboard(false) -- setting OnKeyDown can switch keyboard input on, so turn it off until capture starts
+  btn:SetScript("OnHide", stop)
+  hotkeyStops[#hotkeyStops + 1] = stop
+  refreshers[#refreshers + 1] = show
+  return btn
+end
+
+-- Release the keyboard when combat starts, so a pending capture cannot swallow movement keys.
+GR.On("PLAYER_REGEN_DISABLED", function() for _, stop in ipairs(hotkeyStops) do stop() end end)
+GR.On("UPDATE_BINDINGS", function() S.Refresh() end)
+
 -- Shared body builder: renders the exact 3-column Compass-style settings layout into `panel` (Canvas or Floating Popout).
 local function buildBody(panel, isFloat)
   local ROW = 24
   Label(panel, "Grand Radar", 16, -14, "GameFontNormalHuge")
-  local sub = Label(panel, "/gradar — options, config, toggle, unlock, reset", 16, -44, "GameFontHighlightSmall")
-  sub:SetWidth(260); sub:SetWordWrap(true); sub:SetTextColor(0.75, 0.75, 0.75)
+  Check(panel, "Match Compass HUD Theme", 16, -42,
+    function() return GR.Themes.Matching() end, function(v) GR.Themes.SetMatch(v) end,
+    "Match Compass HUD Theme", "Colors follow whatever Grand Compass HUD is showing, including its Daylight mode. If Compass HUD is not loaded, the theme picked here is used.")
+
+  Label(panel, "Theme", 264, -45, "GameFontNormal")
+  local _, themePopup = ListDropdown(panel, 316, -40, 150,
+    function()
+      if GR.Themes.Matching() and GR.Themes.HudLoaded() then return "Compass HUD" end
+      return (GR.Themes.Selected():gsub("^hud:", ""))
+    end,
+    function()
+      local now = not (GR.Themes.Matching() and GR.Themes.HudLoaded()) and GR.Themes.Selected()
+      local items = {}
+      local function add(text, value) items[#items + 1] = { text = text, value = value, selected = value == now } end
+      add(GR.Themes.ORIGINAL, GR.Themes.ORIGINAL)
+      for _, n in ipairs(GR.Themes.BUILTIN_ORDER) do add(n, n) end
+      for _, n in ipairs(GR.Themes.HudSaved()) do add(n .. " (saved)", "hud:" .. n) end
+      return items
+    end,
+    function(name) GR.Themes.Select(name) end,
+    isFloat and "GRThemePopupFloat" or "GRThemePopup", 160)
 
   -- Top-right Preset selector bar (exact Grand Compass HUD coordinates: 290, 316, 444, 472, 532)
   local presetBtn, presetPopup, presetUpdate
@@ -544,7 +648,7 @@ local function buildBody(panel, isFloat)
     Check(panel, text, bx, y, get, set, tipTitle, tipBody, 148)
     y = y - ROW
   end
-  Ck("Show Radar", function() return Radar.On() end, function(v) Radar.SetOn(v) end, "Show Radar", "Shows the see-through vector map over the game view. Default key: backtick (`).")
+  Ck("Show Radar", function() return Radar.On() end, function(v) Radar.SetOn(v) end, "Show Radar", "Shows the see-through vector map over the game view. Set the key with the Hotkey button.")
   Ck("Fade Edges", function() return Radar.FadeOn() end, function(v) Radar.SetFade(v) end, "Fade Edges", "Softly fades the map out toward the circular edge.")
   Ck("Drag View (Key+LMB)", function() return Radar.DragOn() end, function(v) Radar.SetDrag(v) end, "Drag View", "Hold the radar key and drag with left mouse button to pan up to 400 yards away.")
   Ck("Hide Out-Of-View Cells", function() return Radar.CullOn() end, function(v) Radar.SetCull(v) end, "Hide Out-Of-View Cells", "Skips drawing cells outside the circle for higher FPS.")
@@ -612,6 +716,8 @@ local function buildBody(panel, isFloat)
   SlC("Icon Opacity", "icons", Pct, 100)
   SlC("Label Opacity", "labels", Pct, 100)
 
+  HotkeyButton(panel, cx, y - 6, 232)
+
   -- Bottom bar (exact Grand Compass HUD coordinates: rule at -576 w=628, buttons at -588) -----------------------------------------
   local rule = panel:CreateTexture(nil, "ARTWORK")
   rule:SetPoint("TOPLEFT", 16, -576); rule:SetSize(628, 1); rule:SetColorTexture(unpack(RULE))
@@ -629,6 +735,7 @@ local function buildBody(panel, isFloat)
   panel:SetScript("OnShow", GR.Guard("settings show", S.Refresh))
   panel:SetScript("OnHide", function()
     if presetPopup then presetPopup:Hide() end
+    themePopup:Hide()
     if dialog then dialog:Hide() end
   end)
 end
@@ -694,7 +801,6 @@ function S.ToggleFloat()
     edge:SetPoint("TOPLEFT", -1, 1); edge:SetPoint("BOTTOMRIGHT", 1, -1); edge:SetColorTexture(unpack(BORDER))
     local back = f:CreateTexture(nil, "BACKGROUND"); back:SetAllPoints(); back:SetColorTexture(0.06, 0.06, 0.07, 0.97)
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
-    if UISpecialFrames then table.insert(UISpecialFrames, "GrandRadarFloatingSettings") end
     buildBody(f, true)
     f:Hide()
     floatFrame = f

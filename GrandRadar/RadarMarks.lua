@@ -71,6 +71,10 @@ local function dotAt(i)
     t:SetRotation(math.pi / 4)
     dots.tex[i], dots.rim[i] = t, r
   end
+  if t.stamp ~= GN.Radar.colorStamp then
+    t.stamp = GN.Radar.colorStamp
+    t:SetColorTexture(Marks.OBJECTIVE_COLOR[1], Marks.OBJECTIVE_COLOR[2], Marks.OBJECTIVE_COLOR[3], 1)
+  end
   return t, r
 end
 local function labelAt(i)

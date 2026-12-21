@@ -71,6 +71,7 @@ Not verified:
 
 ## Open items
 
+- **Unreleased changes on `main` after v1.0.0 (2026-12-21), need in-game testing:** per-binding-set default for the `` ` `` key (`GrandRadarDB.opts.radarKeySets`), Hotkey button, live popout no longer in `UISpecialFrames` (Esc no longer closes it), `Themes.lua` with Compass HUD themes and matching (new file, needs a full client restart). Checked offline only: Lua 5.1 syntax and a simulated client. Next release would be 1.0.1.
 - **Verify the `v1.0.0` GitHub Actions release** (`.github/workflows/release.yml`) finished cleanly and installs all four folders in CurseBreaker / WoWUp.
 - **CurseForge listing:** create the CurseForge project page and upload `v1.0.0` manually; later add `## X-Curse-Project-ID: <id>` to `GrandRadar/GrandRadar.toc` and `CF_API_TOKEN` to the repo's Actions secrets for automated uploads.
 - **No localization layer yet:** unlike Grand Compass HUD 1.0.6, all UI strings in `Settings.lua` and `Commands.lua` are English literals.
