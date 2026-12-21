@@ -6,7 +6,7 @@ What has been built and what is open, as of **2026-12-21**. Read `GrandRadar_OVE
 
 TOC version **1.0.0** across `GrandRadar`, `GrandRadar_Data_EK`, `GrandRadar_Data_KA` and `GrandRadar_Data_ZI` (matching `GR.version = "1.0.0"` in `Core.lua`).
 
-The unified repository (`C:\Users\Devou\.gemini\antigravity\scratch\Grand-Radar`) has been committed and pushed to `https://github.com/Skullfurious/Grand-Radar` on `main`. **No version tag (`v1.0.0`) has been pushed yet**, so no GitHub Release or CurseForge upload has been triggered.
+The unified repository (`C:\Users\Devou\.gemini\antigravity\scratch\Grand-Radar`) has been committed, pushed to `https://github.com/Skullfurious/Grand-Radar` on `main`, and tagged `v1.0.0` (triggering `.github/workflows/release.yml` for the GitHub Release zip + `release.json`). CurseForge will be uploaded manually once the project page exists.
 
 On the PC, the four live folders in `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\` (`GrandRadar`, `GrandRadar_Data_EK`, `GrandRadar_Data_KA`, `GrandRadar_Data_ZI`) remain separate local git repos with no remote, matching the files pushed to GitHub (their `## Version` fields were aligned to `1.0.0`).
 
@@ -63,16 +63,16 @@ Verified offline:
 - Fill `.tga` counts verified across all three data packs (1,900 EK, 2,585 KA, 159 ZI).
 - `.pkgmeta` `move-folders` order and directory-overwrite rules checked directly against `BigWigsMods/packager` `release.sh`.
 
+- Verified in game by the author (2026-12-21): confirmed working in client.
+- Tag `v1.0.0` pushed to trigger `.github/workflows/release.yml` (verify the GitHub Actions run and generated zip + `release.json` in your addon manager).
+
 Not verified:
-- Lua 5.1 syntax check was **not** run in this session because neither `lua`/`luac` nor Python `lupa` is installed on this PC (and rules prohibit installing packages without asking).
-- Nothing drawn or interactive was tested: in-game rendering, click-through, key bindings, pan/zoom, QuestieDB marks, GrandNavigator route handoff, `/gradar config` popout, and `GrandNavigatorDB.opts` migration all need in-game verification.
-- The GitHub Actions release build (`release.yml`) has not run yet because no tag (`v1.0.0`) has been pushed.
+- Lua 5.1 syntax check was **not** run offline because neither `lua`/`luac` nor Python `lupa` is installed on this PC (and rules prohibit installing packages without asking).
 
 ## Open items
 
-- **Cut the first release tag (`v1.0.0`)** once in-game verification passes, to trigger `.github/workflows/release.yml` and confirm CurseBreaker / WoWUp install all four folders from the GitHub release zip and `release.json`.
-- **CurseForge listing:** create the CurseForge project, add `## X-Curse-Project-ID: <id>` to `GrandRadar/GrandRadar.toc`, and add `CF_API_TOKEN` to the GitHub repo's Actions secrets.
-- **Stale comments from the Grand Navigator split:** `Radar.lua` top comment still references `/gn radar` and `GrandNavigatorDB.opts`; `Atlas.lua` references `docs/ARCHITECTURE.md section 4` (which lives in Grand Navigator); `RadarMarks.lua` mentions `/gn info`. Clean up on the next code pass.
+- **Verify the `v1.0.0` GitHub Actions release** (`.github/workflows/release.yml`) finished cleanly and installs all four folders in CurseBreaker / WoWUp.
+- **CurseForge listing:** create the CurseForge project page and upload `v1.0.0` manually; later add `## X-Curse-Project-ID: <id>` to `GrandRadar/GrandRadar.toc` and `CF_API_TOKEN` to the repo's Actions secrets for automated uploads.
 - **No localization layer yet:** unlike Grand Compass HUD 1.0.6, all UI strings in `Settings.lua` and `Commands.lua` are English literals.
 - **No offline test suite yet:** `Core.lua` carries the `GR.fakes` seam, ready for an offline suite if needed later.
 - **Keep PC folders and repo in sync:** because the four live PC folders sit inside `Interface\AddOns\` as separate local git repos while the unified repo lives at `C:\Users\Devou\.gemini\antigravity\scratch\Grand-Radar`, sync changes between them before tagging or pushing.
