@@ -236,5 +236,5 @@ function Marks.Hide()
   mr:Hide()
 end
 
--- How many marks are drawn, how many of them are names (the tests and /gn info read it).
+-- How many marks are drawn, how many of them are names (read by diagnostics and tests).
 function Marks.Drawn() return shown, labels.n end

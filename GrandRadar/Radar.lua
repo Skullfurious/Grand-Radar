@@ -3,8 +3,8 @@
 -- the ground you cannot walk (a cliff, the water), the contour lines of the terrain and of the street surface. Each layer is a setting with its own opacity, 0 being off.
 -- Your route is drawn over them, and an arrow marks you in the middle. North is up. Nothing in it can be clicked: the mouse goes through to the game. With the radar key held,
 -- the left button drags the view away from you (up to MAX_PAN yards) and letting go puts it back.
---   /gn radar [on | off | config | scale N | alpha N | size N | fill N | walls N | floors N | contours N | streets N | wallWidth N | lineWidth N | drag on|off | recenter | fade on|off | unlock | lock | reset]
--- THIS FILE KNOWS NOTHING OF NAVIGATION. It draws what a source gives it (Radar.SetSource; tools/RadarSource.lua is the one that reads the atlas and the routes) and needs
+--   /gradar [on | off | config | scale N | alpha N | size N | fill N | walls N | floors N | contours N | streets N | wallWidth N | lineWidth N | drag on|off | recenter | fade on|off | unlock | lock | reset]
+-- THIS FILE KNOWS NOTHING OF NAVIGATION. It draws what a source gives it (Radar.SetSource; RadarSource.lua is the one that reads the atlas and the routes) and needs
 -- only the add-on's plumbing (jobs, saved options, the world frame). A source is a table of functions:
 --   Player()                              -> map, x, y      the player's place; nil map: nothing to draw
 --   Hidden()                              -> true while nothing should be drawn (combat, an instance, the world map open)
@@ -20,7 +20,7 @@
 -- whole screen pixels). A finished cell is anchored, then shown at alpha 0 and fades in. Walking only moves one frame, by whole screen pixels. A soft round mask
 -- (media/radar_mask.tga, `fade`) fades everything toward the edge of the square. Only the route is placed again as you move. Settings that change the cells (scale, size,
 -- a layer on or off, line widths) are applied after they have stopped changing for Radar.SETTLE seconds, so a slider can be dragged and watched. Nothing depends on the
--- height of the player. Saved in GrandNavigatorDB.opts: radar, radarScale, radarAlpha, radarSize, radarFill, radarWalls, radarFloors, radarContours, radarStreets,
+-- height of the player. Saved in GrandRadarDB.opts: radar, radarScale, radarAlpha, radarSize, radarFill, radarWalls, radarFloors, radarContours, radarStreets,
 -- radarWallWidth, radarLineWidth, radarDrag, radarFade, radarShatter, radarMark, radarAt; defaults are not saved.
 
 local GN = GrandRadar
@@ -1009,7 +1009,7 @@ function Radar.ApplyLive()
   end
   frame:EnableMouse(unlocked)
   frame.box:SetShown(unlocked)
-  frame.label:SetText(unlocked and "radar: drag me with the left button, then /gn radar lock" or "")
+  frame.label:SetText(unlocked and "radar: drag me with the left button, then /gradar lock" or "")
   frame:SetShown(want or leaving ~= nil)
   for _, list in ipairs({ cells, old and old.cells or {} }) do
     for _, cell in pairs(list) do
@@ -1251,7 +1251,7 @@ local function collectTargets(routes, wx, wy, scale, half)
     end
   end
 end
--- How many X marks are up now (the tests and /gn info read it).
+-- How many X marks are up now (read by diagnostics and tests).
 function Radar.TargetsShown() return targets.shown and targets.n or 0 end
 -- Every frame: the X marks (the drawn X, or two crossed bars as the mark setting says) are shown when the routes have finished growing, pop in (larger and
 -- clear, settling in a quarter of a second) and breathe.
@@ -1692,7 +1692,7 @@ function Radar.Rebuild()
 end
 
 -- How many contour segments and wall segments are on the screen, how many route segments, how many cells are ready, and how many textures are masked of all made
--- (the tests and /gn info read it).
+-- (read by diagnostics and tests).
 function Radar.Drawn()
   local fills, walls, ready = 0, 0, 0
   for _, cell in pairs(old and old.cells or cells) do if cell.ready then fills = fills + cell.cons.n + cell.idx.n + cell.scons.n + cell.sidx.n; walls = walls + cell.walls.n + cell.w2.n; ready = ready + 1 end end
@@ -1711,7 +1711,7 @@ end
 -- Whether a zoom or size change is still being laid out over the cells shown (the stretched ones are on screen until the sharp ones are ready and loaded). Returns a boolean.
 function Radar.Swapping() return old ~= nil end
 
--- What the marks module (tools/RadarMarks.lua) needs of the engine: the frame, the sliding of a world frame, the size of a screen pixel.
+-- What the marks module (RadarMarks.lua) needs of the engine: the frame, the sliding of a world frame, the size of a screen pixel.
 -- Whether the cell a point lies in is drawn (laid out and in the generation on show): marks are shown only on ground the radar has drawn.
 local function ready(x, y)
   local ix, iy = Radar.CellOf(x, y)

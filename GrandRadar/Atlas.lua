@@ -1,7 +1,7 @@
 -- Grand Radar atlas: the vector map the radar draws. It is baked offline from the terrain and the buildings into walls (straight lines on the main walkable level, so a
 -- doorway is a gap and the upper floors of a building are not drawn), contour lines of the ground and the edge of the ground that cannot be walked (steep or water). Every piece
--- is cut at the edges of 64 yard blocks at multiples of 64 on the world's grid (the radar's cells). A data addon holds the tiles of a map as Base64 texts (format in
--- docs/ARCHITECTURE.md section 4); AtlasRegions.lua says which tiles exist. A block is decoded when the radar asks for it and kept in a small cache.
+-- is cut at the edges of 64 yard blocks at multiples of 64 on the world's grid (the radar's cells). A data addon holds the tiles of a map as Base64 texts (format 5);
+-- AtlasRegions.lua says which tiles exist. A block is decoded when the radar asks for it and kept in a small cache.
 
 local GN = GrandRadar
 local floor, byte, sub = math.floor, string.byte, string.sub
@@ -36,7 +36,7 @@ function Atlas.Register(map, data)
   return true
 end
 
--- Loads the data addon of a map, once (the radar asks for it with the first tile it draws, Preload.Now with the loading screen). Returns true when the map has atlas data.
+-- Loads the data addon of a map, once (the radar asks for it with the first tile it draws, Core.lua preloads it on PLAYER_ENTERING_WORLD). Returns true when the map has atlas data.
 function Atlas.LoadMap(map)
   local rg = GN.GoodNumber(map) and Atlas.regions[map]
   if not rg then return false end

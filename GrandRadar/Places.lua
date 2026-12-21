@@ -3,7 +3,7 @@
 --   turnin    a quest in your log that is complete is handed in here
 --   objective a place for something still to do in a quest in your log
 --   a service kind (repair, inn, flight, bank, auction, stable, battle, vendor, trainer, spirit): a service NPC of your faction
--- Everything is read from QuestieDB (tools/QuestieData.lua) while the game runs and kept in memory only. The NPCs of the player's continent are read once, in
+-- Everything is read from QuestieDB (QuestieBridge.lua) while the game runs and kept in memory only. The NPCs of the player's continent are read once, in
 -- slices over some frames, into a grid of 128 yard cells; what is near the player is then looked up in a few cells, so asking again and again costs little.
 -- Which quests count as available is worked out for the NPCs near the player only, and again when the quest log or the level changes.
 

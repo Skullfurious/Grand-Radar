@@ -1,4 +1,4 @@
--- Grand Radar source: the one radar file that knows about navigation. It tells the radar (tools/Radar.lua) where the player is, which lines to draw (the walls of
+-- Grand Radar source: the one radar file that knows about navigation. It tells the radar (Radar.lua) where the player is, which lines to draw (the walls of
 -- buildings, the edge of the ground that cannot be walked and the contour lines, all from the atlas) and which routes to draw, from the overlay's route layers. Radar.lua draws what this gives it and reads nothing else of the navigation code, so the two can change apart; the contract
 -- is at the top of Radar.lua.
 
