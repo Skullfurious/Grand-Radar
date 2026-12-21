@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Grand Radar Atlas: Zephras Isle
+## IconTexture: Interface\AddOns\GrandRadar\media\icon
+## Group: GrandRadar
+## Category: Grand Radar
+## Notes: Walls, contour lines, ground edges and fill images for Grand Radar in Zephras Isle (33 tiles in 1 files), loaded when the radar needs them. Generated offline; do not edit.
+## Author: skullfurious
+## Version: 1.0.0
+## LoadOnDemand: 1
+## Dependencies: GrandRadar
+
+Block1.lua

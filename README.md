@@ -1,0 +1,90 @@
+# Grand Radar
+
+**A standalone, Diablo-style see-through vector overlay map for World of Warcraft Forever (`1.60.1 / 1.60.2`, Interface `16001`).**
+
+Grand Radar draws crisp building walls, cliff & water edges, terrain and street contours, and soft unwalkable ground fills directly over the game view—kept centered on your character, click-through by default, and completely decoupled from pathfinding so it stays fast, modular, and lightweight.
+
+---
+
+## Highlights
+
+- **Crisp Vector Terrain & Buildings** — Separate opacity and line-width controls for street-level walls (with doorway gaps), upper/lower-floor walls, impassable ground/water edges, terrain contours, street contours, soft unwalkable fills, and an optional high-contrast backdrop.
+- **On-Demand Continent Data Packs** — Atlas vectors and smooth 256×256 fill textures load per continent only when needed:
+  - `GrandRadar_Data_EK` — Eastern Kingdoms
+  - `GrandRadar_Data_KA` — Kalimdor
+  - `GrandRadar_Data_ZI` — Zephras Isle
+- **Smooth Hardware-Scaled Zoom & Pan** — Cells lay out once at a fixed world scale; zooming magnifies smoothly without rebuilding geometry, while off-screen cell culling, wall merging, detail levels, and a configurable texture budget keep framerates steady.
+- **Grand Compass HUD–Aligned Options & Presets** — Three-column Blizzard Options canvas (`Esc > Options > AddOns > Grand Radar`) plus a movable live-preview popout (`/gradar config`) with click-to-type numeric boxes and 5 built-in presets (`Default`, `Minimal`, `High Contrast`, `City Detail`, `Performance`) alongside custom saved presets.
+- **Optional Companion Integrations** — Zero hard dependencies:
+  - **Grand Navigator** — Automatically draws active walking routes (matching your chosen line style) and the active beacon target via `GrandNavigatorAPI`.
+  - **QuestieDB** — Optionally displays available quest givers (`!`), turn-ins (`?`), quest objective diamonds, and nearby service NPCs (vendors, repair, inns, flight masters, banks, trainers) directly from `LibQuestieDB` with zero duplicated databases.
+
+---
+
+## Installation
+
+1. Copy `GrandRadar` and the continent data packs you want into `World of Warcraft\_forever_\Interface\AddOns\`:
+   - `GrandRadar` *(required)*
+   - `GrandRadar_Data_EK` *(Eastern Kingdoms)*
+   - `GrandRadar_Data_KA` *(Kalimdor)*
+   - `GrandRadar_Data_ZI` *(Zephras Isle)*
+2. Fully restart World of Warcraft and verify **Grand Radar** and its data packs are enabled on the character select screen.
+3. Open settings with `/gradar` (or `/gr`), or press the default radar hotkey (`` ` ``).
+
+---
+
+## Controls & Key Bindings
+
+Configure under `Esc > Key Bindings > AddOns > Grand Radar` (binds `` ` `` on first run if unbound):
+
+| Action | Gesture |
+|---|---|
+| Toggle radar on / off | Tap the **Radar key** (default `` ` ``) |
+| Zoom in / out | Hold **Radar key** + **Mouse Wheel** |
+| Pan the map | Hold **Radar key** + **Left-Click Drag** *(auto-recenters after idle delay)* |
+| Reposition radar frame | `/gradar unlock`, drag to position, then `/gradar lock` |
+
+The radar automatically hides while the World Map is open, inside instances, and on flight paths, with an optional shatter or fade-out transition.
+
+---
+
+## Slash Commands
+
+Use `/gradar` or `/gr`:
+
+| Command | Action |
+|---|---|
+| `/gradar` or `/gradar options` | Open the Blizzard Options page |
+| `/gradar config` | Toggle the movable live-preview settings popout |
+| `/gradar toggle \| on \| off` | Toggle, show, or hide the radar |
+| `/gradar unlock \| lock` | Unlock to reposition on screen, or re-lock click-through |
+| `/gradar recenter` | Snap a panned view back to your character immediately |
+| `/gradar reset` | Center the radar and restore default settings |
+| `/gradar detail [full\|balanced\|light]` | Set faint-layer geometry density |
+| `/gradar style [classic\|minimap]` | Choose your player arrow graphic |
+| `/gradar fade \| drag \| cull \| merge \| shatter [on\|off]` | Toggle edge fade, drag-panning, off-screen culling, wall merging, or shatter animation |
+| `/gradar givers \| objectives \| services \| names [on\|off]` | Toggle QuestieDB map marks and labels |
+| `/gradar <setting> <value>` | Set any numeric option (`scale`, `size`, `alpha`, `walls`, `fill`, `floors`, `contours`, `streets`, `route`, `cone`, `budget`, etc.) |
+| `/gradar rebuild` | Rebuild all radar cells from scratch without `/reload` |
+| `/gradar diag` | Open a copyable diagnostic report |
+| `/gradar help` | Print command summary in chat |
+
+---
+
+## Built-in Presets
+
+Switch presets from the top bar of **Options** or `/gradar config`, or save your own custom presets:
+
+| Preset | Profile |
+|---|---|
+| **Default** | Balanced readability across cities and open world |
+| **Minimal** | Clean walls, route line, and icons with minimal terrain clutter |
+| **High Contrast** | Stronger backdrop, fills, walls, and route visibility |
+| **City Detail** | Zoomed in with full detail and multi-floor walls enabled |
+| **Performance** | Reduced cell budget and light geometry for maximum FPS |
+
+---
+
+## License
+
+GNU General Public License v3.0 or later.

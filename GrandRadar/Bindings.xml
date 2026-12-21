@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="GRANDRADAR_TOGGLE" category="Grand Radar" runOnUp="true">GrandRadar_Binding("toggle", keystate)</Binding>
+	<Binding name="GRANDRADAR_ZOOMIN" category="Grand Radar">GrandRadar_Binding("zoomin")</Binding>
+	<Binding name="GRANDRADAR_ZOOMOUT" category="Grand Radar">GrandRadar_Binding("zoomout")</Binding>
+</Bindings>

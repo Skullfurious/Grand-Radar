@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: Grand Radar
+## Notes: See-through vector overlay map over the game view (walls, ground edges, contours, quest & service marks, optional Grand Navigator route display). /gradar opens settings.
+## Category: Grand Radar
+## Author: skullfurious
+## Version: 1.0.0
+## SavedVariables: GrandRadarDB
+## OptionalDeps: GrandNavigator, QuestieDB
+## IconTexture: Interface\AddOns\GrandRadar\media\icon
+
+Core.lua
+Atlas.lua
+AtlasRegions.lua
+QuestieBridge.lua
+Places.lua
+Radar.lua
+RadarSource.lua
+RadarMarks.lua
+Keys.lua
+Settings.lua
+Commands.lua
