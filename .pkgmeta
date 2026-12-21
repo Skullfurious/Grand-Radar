@@ -1,0 +1,19 @@
+package-as: GrandRadar
+
+manual-changelog:
+  filename: RELEASE_NOTES.md
+  markup-type: markdown
+
+move-folders:
+  GrandRadar/GrandRadar_Data_EK: GrandRadar_Data_EK
+  GrandRadar/GrandRadar_Data_KA: GrandRadar_Data_KA
+  GrandRadar/GrandRadar_Data_ZI: GrandRadar_Data_ZI
+  GrandRadar/GrandRadar: GrandRadar
+
+ignore:
+  - README.md
+  - CLAUDE.md
+  - CHANGELOG.txt
+  - RELEASE_NOTES.md
+  - GrandRadar_OVERVIEW.md
+  - GrandRadar_HANDOVER.md

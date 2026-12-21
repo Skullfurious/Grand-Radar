@@ -1,0 +1,10 @@
+Grand Radar changelog
+
+1.0.0 (2026-12-21)
+- Initial standalone release split from Grand Navigator.
+- Added standalone Core.lua (saved variables in GrandRadarDB, one-time migration from GrandNavigatorDB.opts, secret-value guards, frame-guarded coroutine scheduler, event bus, copyable diagnostics popup).
+- Added on-demand continent atlas data packs: GrandRadar_Data_EK (643 tiles, 1,900 fill textures), GrandRadar_Data_KA (861 tiles, 2,585 fill textures), GrandRadar_Data_ZI (33 tiles, 159 fill textures).
+- Added standalone LibQuestieDB bridge (QuestieBridge.lua) for quest givers, turn-ins, objectives and service NPCs without requiring Grand Navigator.
+- Added Grand Compass HUD-aligned 3-column Blizzard Options page and movable live-preview popout (/gradar config) with 5 built-in presets and custom saved presets.
+- Fixed PlayerWorld X/Y coordinate order in Core.lua.
+- Added BigWigs packager configuration (.pkgmeta, .github/workflows/release.yml, .gitattributes) for addon-manager (CurseBreaker, WoWUp, CurseForge) releases.
