@@ -3,7 +3,7 @@
 ## Notes: See-through vector overlay map over the game view (walls, ground edges, contours, quest & service marks, optional Grand Navigator route display). /gradar opens settings.
 ## Category: Grand Radar
 ## Author: skullfurious
-## Version: 1.0.0
+## Version: 1.0.1
 ## SavedVariables: GrandRadarDB
 ## OptionalDeps: GrandNavigator, ShortestPathForever, Pathlab, Polestar, QuestieDB, GrandCompassHUD
 ## IconTexture: Interface\AddOns\GrandRadar\media\icon

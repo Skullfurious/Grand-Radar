@@ -13,9 +13,13 @@ The one guide for this repository: rules, layout, release steps and open work. R
 
 Do not read, write or run git in the game's `Interface\AddOns` folder; deploying with the script is the only contact with it. It holds deployed copies, which the next deploy overwrites. `Interface\AddOns\...` paths inside Lua and TOC files are the game client's runtime paths; keep them.
 
+When you give the user a command to run, start the block with `cd` to the full path of the folder it runs in (here `cd D:\dev\mods\wowf\GrandRadar`), so it can be pasted from anywhere.
+
 Run from this folder, in PowerShell, when the user asks for a deploy or an in-game test:
 
 ```powershell
+# cd: go to the folder the script path is relative to
+cd D:\dev\mods\wowf\GrandRadar
 # -ExecutionPolicy Bypass: lets this unsigned script run, for this one process only
 # -File: the script to run; what follows goes to the script
 # -DryRun: list what would be copied and removed, and change nothing
@@ -108,8 +112,8 @@ Offline: syntax-check the Lua, check every TOC entry exists, and run the maintai
 
 ## Status and open work (2026-12-21)
 
-- Released: `v1.0.0`. TOC files and `GR.version` read 1.0.0.
-- On `main`, unreleased, to test in game: setup tour, route provider choice, lighter defaults, Compass HUD themes, hotkey button, per-character backtick binding, popout staying open with the settings window closed. Next release would be 1.0.1.
+- Released: `v1.0.0`. TOC files, `GR.version` and the documents read 1.0.1, which is not tagged yet.
+- In 1.0.1, to test in game before tagging: faster layout and routes, Overall Opacity over the whole radar, setup tour, route provider choice, lighter defaults, Compass HUD themes, hotkey button, per-character backtick binding, popout staying open with the settings window closed.
 - Verify that the `v1.0.0` release workflow produced a working zip.
 - Create the CurseForge page.
 - No localization layer yet.

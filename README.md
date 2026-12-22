@@ -14,10 +14,12 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
   - `GrandRadar_Data_KA` — Kalimdor
   - `GrandRadar_Data_ZI` — Zephras Isle
 - **Smooth Hardware-Scaled Zoom & Pan** — Cells lay out once at a fixed world scale; zooming magnifies smoothly without rebuilding geometry, while off-screen cell culling, wall merging, detail levels, and a configurable texture budget keep framerates steady.
-- **Grand Compass HUD–Aligned Options & Presets** — Three-column Blizzard Options canvas (`Esc > Options > AddOns > Grand Radar`) plus a movable live-preview popout (`/gradar config`) with click-to-type numeric boxes and 5 built-in presets (`Default`, `Minimal`, `High Contrast`, `City Detail`, `Performance`) alongside custom saved presets.
+- **Grand Compass HUD–Aligned Options & Presets** — Three-column Blizzard Options canvas (`Esc > Options > AddOns > Grand Radar`) plus a movable live-preview popout (`/gradar config`) with click-to-type numeric boxes and 5 built-in presets (`Default`, `Balanced`, `Minimal`, `High Contrast`, `City Detail`) alongside custom saved presets.
 - **Themes** — Color themes matching Grand Compass HUD, including its saved themes, with an option to follow whatever Compass HUD is showing.
+- **Setup Tour** — Opens on first run to pick a preset, theme, hotkey, map marks, and route addon. Run it again with `/gradar install`.
 - **Optional Companion Integrations** — Zero hard dependencies:
   - **Grand Navigator** — Automatically draws active walking routes (matching your chosen line style) and the active beacon target via `GrandNavigatorAPI`.
+  - **Shortest Path Forever, PathLab, Polestar** — Draws their routes instead. Choose the route addon in `/gradar` when more than one is installed.
   - **QuestieDB** — Optionally displays available quest givers (`!`), turn-ins (`?`), quest objective diamonds, and nearby service NPCs (vendors, repair, inns, flight masters, banks, trainers) directly from `LibQuestieDB` with zero duplicated databases.
 
 ---
@@ -57,6 +59,7 @@ Use `/gradar` or `/gr`:
 |---|---|
 | `/gradar` or `/gradar options` | Open the Blizzard Options page |
 | `/gradar config` | Toggle the movable live-preview settings popout |
+| `/gradar install` | Run the setup tour again (resets settings, keeps saved presets) |
 | `/gradar toggle \| on \| off` | Toggle, show, or hide the radar |
 | `/gradar unlock \| lock` | Unlock to reposition on screen, or re-lock click-through |
 | `/gradar recenter` | Snap a panned view back to your character immediately |
@@ -78,11 +81,11 @@ Switch presets from the top bar of **Options** or `/gradar config`, or save your
 
 | Preset | Profile |
 |---|---|
-| **Default** | Balanced readability across cities and open world |
+| **Default** | Light geometry and a smaller line budget, for the best frame rate |
+| **Balanced** | Larger view with faint terrain, street and other-floor lines |
 | **Minimal** | Clean walls, route line, and icons with minimal terrain clutter |
 | **High Contrast** | Stronger backdrop, fills, walls, and route visibility |
 | **City Detail** | Zoomed in with full detail and multi-floor walls enabled |
-| **Performance** | Reduced cell budget and light geometry for maximum FPS |
 
 ---
 

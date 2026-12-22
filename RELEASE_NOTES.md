@@ -1,11 +1,18 @@
-Initial standalone release of Grand Radar for World of Warcraft Forever (`1.60.1 / 1.60.2`, Interface `16001`).
+Grand Radar 1.0.1 adds a setup tour, color themes and more route addons, and does much less work per frame. The default look is lighter than in 1.0.0 and uses your faction's colors. The original colors are the `Radar` theme.
 
 **New**
 
-- Standalone see-through vector overlay map split from Grand Navigator, drawing street-level walls with doorway gaps, upper/lower floor walls, impassable ground and water edges, terrain and street contours, and unwalkable ground fills.
-- On-demand continent atlas data packs (`GrandRadar_Data_EK`, `GrandRadar_Data_KA`, `GrandRadar_Data_ZI`) covering 1,537 tiles and 4,644 fill textures.
-- Hardware-scaled zoom and drag-panning with auto-recenter, off-screen cell culling, wall merging, detail levels (`full`, `balanced`, `light`), and configurable texture budget.
-- Three-column Blizzard Options panel (`Grand Radar`), movable live-preview popout (`/gradar config`), five built-in presets (`Default`, `Minimal`, `High Contrast`, `City Detail`, `Performance`), and custom user presets.
-- One-time silent migration of existing `radar*` settings from `GrandNavigatorDB.opts` into `GrandRadarDB`.
-- Optional integrations with `GrandNavigator` (active walking routes and beacon target via `GrandNavigatorAPI`) and `QuestieDB` (quest givers, turn-ins, objectives, and service NPCs via `LibQuestieDB`).
-- Addon-manager packaging (`.pkgmeta`, BigWigs packager GitHub release workflow) producing all four addon folders at the archive root.
+- Setup tour on first run, also opened with `/gradar install`.
+- Color themes matching Grand Compass HUD's built-in and saved themes, with an option to follow whatever Compass HUD is showing.
+- Route addon choice: Grand Navigator, Shortest Path Forever, PathLab or Polestar, with a warning when more than one is active.
+- Hotkey button in the settings windows.
+- `Default` is now the light preset that was called `Performance`. A new `Balanced` preset keeps a fuller look.
+- The map appears sooner, and long routes and quest changes cost much less.
+- The line budget is spent on the ground nearest you first.
+
+**Fixed**
+
+- Overall Opacity now covers the whole radar, including icons, labels, your arrow, the vision cone and the backdrop.
+- The default backtick binding was set for only one character.
+- The live popout closed when the game's settings window closed.
+- Some lines kept their old color after a color change.

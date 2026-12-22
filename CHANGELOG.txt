@@ -1,6 +1,6 @@
 Grand Radar changelog
 
-Unreleased
+1.0.1 (2026-12-22)
 - Default is now the theme used until another is picked. The Radar colors moved to the end of the list.
 - Added Match Grand Compass as the first theme list entry when Compass HUD is loaded.
 - Setup tour: the preview page moves to the left so the radar shows, and every preset or theme change reopens the radar.
