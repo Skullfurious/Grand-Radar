@@ -3,7 +3,7 @@
 -- every Marks.EVERY seconds, after Marks.YARDS of walking, or when the zoom, the map or what Places knows changes. Icons keep their size at any zoom. The pictures are
 -- the client's own (gossip and minimap tracking icons); an objective is a small gold diamond drawn from a colour, so it needs no picture.
 -- Marks near the edge of the view fade out, so a name is never cut by the edge, and only ground the radar has drawn carries marks. The marks have a frame of
--- their own, apart from the terrain's, so their opacities (`icons`, `labels`) are theirs. A name that would lie over one already placed is left out (quest
+-- their own, apart from the terrain's, so their opacities (`icons`, `labels`) are theirs; the overall opacity (`alpha`) is put on that frame and dims both. A name that would lie over one already placed is left out (quest
 -- givers are placed first), and the names are drawn with an outline so they read over any ground.
 
 local GN = GrandRadar
@@ -31,6 +31,7 @@ Marks.QUEST_COLOR, Marks.SERVICE_COLOR, Marks.OBJECTIVE_COLOR = { 1, 0.82, 0 }, 
 
 local mr, mw                  -- the clipping frame over the radar and the frame the marks hang from (it slides)
 local st = { ox = 0, oy = 0, scale = 1 }   -- where they were laid out around (a world frame's state)
+local overall                 -- the overall opacity the frame was last given
 local memo                    -- where the frame was put last
 local icons = { n = 0, tex = {} }          -- picture icons
 local dots = { n = 0, tex = {}, rim = {} } -- objective diamonds and their dark outlines
@@ -215,6 +216,8 @@ end
 -- Called by the radar every frame with where the player is: lays the marks out when due, and keeps the frame on the ground.
 function Marks.Update(map, wx, wy, step, u)
   if not ensure() then return end
+  local alpha = Radar.Alpha()
+  if alpha ~= overall then overall = alpha; mr:SetAlpha(alpha) end
   acc = acc + (step or 0)
   local scale = Radar.Scale()
   local P = GN.Places

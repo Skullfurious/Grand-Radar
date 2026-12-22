@@ -70,7 +70,7 @@ Radar.MASK = "Interface\\AddOns\\GrandRadar\\media\\radar_mask"
 Radar.NUMBERS = {
   scale = { "radarScale", 1.5, 12, 3.11, 2, 0.5, "Zoom (pixels a yard)" },
   size = { "radarSize", 200, 1400, 550, 0, 50, "Size (pixels)" },
-  alpha = { "radarAlpha", 0.1, 1, 0.95, 2, 0.05, "Terrain and route (all of it)" },
+  alpha = { "radarAlpha", 0.1, 1, 0.95, 2, 0.05, "Overall opacity (everything)" },
   route = { "radarRoute", 0.1, 1, 0.65, 2, 0.05, "Route and target" },
   routeSize = { "radarRouteSize", 0.4, 2, 0.7, 2, 0.05, "Route thickness and dots" },
   backdrop = { "radarBackdrop", 0, 1, 0.15, 2, 0.05, "Dark blue backdrop (0 = off)" },
@@ -177,17 +177,18 @@ function Radar.RouteAlpha() return Radar.Get("route") end
 function Radar.RouteSize() return Radar.Get("routeSize") end
 function Radar.IconAlpha() return Radar.Get("icons") end
 function Radar.LabelAlpha() return Radar.Get("labels") end
-function Radar.PlayerAlpha() return Radar.Get("player") end
+-- The opacities of your arrow, the backdrop (Radar.Backdrop) and the cone (Radar.Cone) as they are drawn: their own settings times the overall opacity.
+function Radar.PlayerAlpha() return Radar.Get("player") * Radar.Alpha() end
 function Radar.Walls() return Radar.Get("walls") end
 function Radar.Contours() return Radar.Get("contours") end
-function Radar.Backdrop() return Radar.Get("backdrop") end
+function Radar.Backdrop() return Radar.Get("backdrop") * Radar.Alpha() end
 function Radar.Fill() return Radar.Get("fill") end
 function Radar.Floors() return Radar.Get("floors") end
 function Radar.Streets() return Radar.Get("streets") end
 function Radar.WallWidth() return floor(Radar.Get("wallWidth") + 0.5) end
 function Radar.LineWidth() return floor(Radar.Get("lineWidth") + 0.5) end
 function Radar.Decay() return Radar.Get("decay") end
-function Radar.Cone() return Radar.Get("cone") end
+function Radar.Cone() return Radar.Get("cone") * Radar.Alpha() end
 function Radar.Arrow() return floor(Radar.Get("arrow") + 0.5) end
 -- Zooms the radar one step in (dir above 0) or out (below 0): the scale times 1.2 either way, kept in its range and saved. Returns the scale in force, or false and
 -- a reason for a direction that is not a number.
@@ -1082,7 +1083,7 @@ function Radar.ApplyLive()
   if not want and visible and not leaving then startLeave() end -- before the frame is hidden: the shatter is played on it
   local size = Radar.Size()
   frame:SetSize(size, size)
-  frame:SetAlpha(1) -- the opacities are set on the parts: the terrain and route together (`alpha`), the icons, the names and your arrow each on their own
+  frame:SetAlpha(1) -- the opacities are set on the parts: the terrain and route here, the icons and names in RadarMarks.lua (`alpha`, times their own); the backdrop, your arrow and the cone have it in their own opacities
   for _, f in ipairs({ worlds[1], worlds[2] }) do f:SetAlpha(Radar.Alpha()) end
   for _, f in ipairs({ routeWorld, leadHost }) do f:SetAlpha(Radar.Alpha() * Radar.RouteAlpha()) end
   if not leaving then

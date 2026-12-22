@@ -421,7 +421,7 @@ local function Px(v) return format("%d px", floor(v + 0.5)) end
 local TIPS = {
   scale = "Pixels per yard. Larger zooms in. Mouse wheel while holding the radar key zooms too.",
   size = "Width and height of the radar in pixels. Applied briefly after dragging stops.",
-  alpha = "Overall opacity of terrain, route, and marks together.",
+  alpha = "Overall opacity of the whole radar: terrain, route, icons, labels, arrow, cone, and backdrop. Multiplies each of their own sliders.",
   route = "Opacity of the active route line and destination X.",
   routeSize = "Thickness multiplier for the route line and dots.",
   budget = "Maximum line pieces laid out at once (client limit is ~16,000).",

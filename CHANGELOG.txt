@@ -17,6 +17,7 @@ Unreleased
 - Changing colors closes and reopens the radar so every line redraws.
 - Added color themes matching Grand Compass HUD's built-in and saved themes, and a Match Compass HUD Theme option.
 - Added a Hotkey button to the settings windows.
+- Overall Opacity now covers the whole radar, including icons, labels, your arrow, the vision cone and the backdrop.
 - Fixed the default backtick binding being set for only one character.
 - Fixed the live popout closing when the game's settings window closed.
 
