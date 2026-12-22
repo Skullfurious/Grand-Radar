@@ -11,7 +11,7 @@ Single author (`skullfurious`). Aimed at a polished public release.
 ## Fixed rules
 
 1. **Saved user presets are lossless between updates.** Never delete, rename, reorder or rewrite `GrandRadarDB.presets` in any update, migration or reset path. Only the user's explicit Delete action removes a saved preset.
-2. **Only change addons the author wrote.** Other addons in `Interface\AddOns\` are read, never modified.
+2. **Only change addons the author wrote.** Other addons are read, never modified.
 3. **Generated atlas data is never edited by hand.** `GrandRadar/AtlasRegions.lua` and `GrandRadar_Data_*` (`Block*.lua` and `fill/*.tga`) are generated offline. Change the generator, regenerate, and keep the build number and recipe hash in the headers.
 4. **No hard dependencies.** `GrandNavigator` and `QuestieDB` are optional dependencies read only through their public APIs (`GrandNavigatorAPI` and `LibQuestieDB`). `GrandCompassHUD` is optional too; `Themes.lua` reads its `GrandCompassHUDDB` saved variable and never writes it. Everything in Grand Radar must work cleanly when either or both are absent.
 5. **Do not push, tag or publish a release unless the user asks.**
@@ -42,3 +42,20 @@ Single author (`skullfurious`). Aimed at a polished public release.
 3. Syntax-check every Lua file and verify every file listed in every TOC exists.
 4. Confirm `GrandRadarDB.presets` survives reset and update paths.
 5. Push, tag (`vX.Y.Z`) and let `.github/workflows/release.yml` build the addon-manager zip and `release.json` only when the user asks.
+
+## Deploying to the game
+
+Edit and commit here, in the development folder. The copy inside the game's `Interface\AddOns` folder is build output; never edit it. `..\deploy.ps1` is the only way files get there. Run it when the user asks for a deploy or an in-game test.
+
+```powershell
+# -ExecutionPolicy Bypass lets this unsigned script run, for this one process only.
+# -File names the script; what follows it goes to the script.
+# -DryRun lists what would be copied and removed, and changes nothing.
+powershell -ExecutionPolicy Bypass -File ..\deploy.ps1 GrandRadar -DryRun
+# Without a switch: deploy, then write a timestamped zip next to the script.
+powershell -ExecutionPolicy Bypass -File ..\deploy.ps1 GrandRadar
+```
+
+- `-ZipOnly` packages without touching the game folder; `-NoZip` deploys without packaging.
+- If the script reports files that are newer in the game folder, stop and show the user. `-Force` overwrites them.
+- After a deploy, a Lua change needs `/reload`; a new file or a TOC change needs a full client restart.

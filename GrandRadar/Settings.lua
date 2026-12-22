@@ -21,13 +21,19 @@ local PRESET_KEYS = {
   "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow",
   "cone", "coneSize", "decay", "budget", "recenter",
 }
-local BUILTIN_ORDER = { "Default", "Minimal", "High Contrast", "City Detail", "Performance" }
+local BUILTIN_ORDER = { "Default", "Balanced", "Minimal", "High Contrast", "City Detail" }
 local BUILTINS = {
   Default = {
+    scale = 3.11, size = 550, alpha = 0.95, route = 0.65, routeSize = 0.7, backdrop = 0.15, fill = 0.4,
+    walls = 0.55, floors = 0, contours = 0, streets = 0, wallWidth = 2, lineWidth = 1,
+    icons = 0.75, labels = 0.5, player = 0.55, arrow = 18, cone = 0, coneSize = 200,
+    decay = 0.5, budget = 6000, recenter = 5, detail = "light", fade = true, cull = true, merge = true,
+  },
+  Balanced = {
     scale = 3.11, size = 650, alpha = 1, route = 0.6, routeSize = 0.7, backdrop = 0.2, fill = 0.5,
     walls = 0.5, floors = 0.1, contours = 0.15, streets = 0.25, wallWidth = 2, lineWidth = 2,
     icons = 0.8, labels = 0.55, player = 0.5, arrow = 18, cone = 0.25, coneSize = 240,
-    decay = 0.8, budget = 12000, recenter = 5, detail = "balanced", fade = true, cull = true, merge = true,
+    decay = 0.5, budget = 12000, recenter = 5, detail = "balanced", fade = true, cull = true, merge = true,
   },
   Minimal = {
     scale = 3.11, size = 600, alpha = 0.9, route = 0.8, routeSize = 0.75, backdrop = 0, fill = 0.25,
@@ -39,21 +45,16 @@ local BUILTINS = {
     scale = 3.5, size = 700, alpha = 1, route = 0.95, routeSize = 0.9, backdrop = 0.45, fill = 0.75,
     walls = 0.85, floors = 0.2, contours = 0.2, streets = 0.3, wallWidth = 3, lineWidth = 2,
     icons = 0.95, labels = 0.8, player = 0.85, arrow = 22, cone = 0.3, coneSize = 260,
-    decay = 0.8, budget = 14000, recenter = 5, detail = "balanced", fade = true, cull = true, merge = true,
+    decay = 0.5, budget = 14000, recenter = 5, detail = "balanced", fade = true, cull = true, merge = true,
   },
   ["City Detail"] = {
     scale = 4.5, size = 700, alpha = 1, route = 0.75, routeSize = 0.75, backdrop = 0.25, fill = 0.55,
     walls = 0.65, floors = 0.3, contours = 0.1, streets = 0.35, wallWidth = 2, lineWidth = 2,
     icons = 0.85, labels = 0.65, player = 0.6, arrow = 20, cone = 0.25, coneSize = 240,
-    decay = 0.8, budget = 16000, recenter = 5, detail = "full", fade = true, cull = true, merge = true,
-  },
-  Performance = {
-    scale = 3.11, size = 550, alpha = 0.95, route = 0.65, routeSize = 0.7, backdrop = 0.15, fill = 0.4,
-    walls = 0.55, floors = 0, contours = 0, streets = 0, wallWidth = 2, lineWidth = 1,
-    icons = 0.75, labels = 0.5, player = 0.55, arrow = 18, cone = 0, coneSize = 200,
-    decay = 0, budget = 6000, recenter = 5, detail = "light", fade = true, cull = true, merge = true,
+    decay = 0.5, budget = 16000, recenter = 5, detail = "full", fade = true, cull = true, merge = true,
   },
 }
+S.BUILTIN_ORDER = BUILTIN_ORDER
 
 local function snapshotPreset()
   local p = { detail = Radar.Detail(), fade = Radar.FadeOn(), cull = Radar.CullOn(), merge = Radar.MergeOn() }
@@ -522,6 +523,13 @@ end
 GR.On("PLAYER_REGEN_DISABLED", function() for _, stop in ipairs(hotkeyStops) do stop() end end)
 GR.On("UPDATE_BINDINGS", function() S.Refresh() end)
 
+-- Shared UI helpers for Install.lua.
+S.UI = {
+  BORDER = BORDER, RULE = RULE, GOLD = GOLD,
+  Label = Label, Check = Check, Button = Button,
+  Dropdown = ListDropdown, Tip = HoverTip, HotkeyButton = HotkeyButton,
+}
+
 -- Shared body builder: renders the exact 3-column Compass-style settings layout into `panel` (Canvas or Floating Popout).
 local function buildBody(panel, isFloat)
   local ROW = 24
@@ -530,27 +538,9 @@ local function buildBody(panel, isFloat)
     function() return GR.Themes.Matching() end, function(v) GR.Themes.SetMatch(v) end,
     "Match Compass HUD Theme", "Colors follow whatever Grand Compass HUD is showing, including its Daylight mode. If Compass HUD is not loaded, the theme picked here is used.")
 
-  Label(panel, "Theme", 264, -45, "GameFontNormal")
-  local _, themePopup = ListDropdown(panel, 316, -40, 150,
-    function()
-      if GR.Themes.Matching() and GR.Themes.HudLoaded() then return "Compass HUD" end
-      return (GR.Themes.Selected():gsub("^hud:", ""))
-    end,
-    function()
-      local now = not (GR.Themes.Matching() and GR.Themes.HudLoaded()) and GR.Themes.Selected()
-      local items = {}
-      local function add(text, value) items[#items + 1] = { text = text, value = value, selected = value == now } end
-      add(GR.Themes.ORIGINAL, GR.Themes.ORIGINAL)
-      for _, n in ipairs(GR.Themes.BUILTIN_ORDER) do add(n, n) end
-      for _, n in ipairs(GR.Themes.HudSaved()) do add(n .. " (saved)", "hud:" .. n) end
-      return items
-    end,
-    function(name) GR.Themes.Select(name) end,
-    isFloat and "GRThemePopupFloat" or "GRThemePopup", 160)
-
-  -- Top-right Preset selector bar (exact Grand Compass HUD coordinates: 290, 316, 444, 472, 532)
+  -- Top-right Preset selector bar: < (290), dropdown (316, w=150), > (468), Save (498), Delete (558)
   local presetBtn, presetPopup, presetUpdate
-  presetBtn, presetPopup, presetUpdate = ListDropdown(panel, 316, -12, 124,
+  presetBtn, presetPopup, presetUpdate = ListDropdown(panel, 316, -12, 150,
     function() return S.MatchPreset() or "Custom (Unsaved)" end,
     function()
       local match = S.MatchPreset()
@@ -578,9 +568,9 @@ local function buildBody(panel, isFloat)
     S.ApplyPreset(all[(idx - 1 + dir) % #all + 1])
   end
   Button(panel, "<", 290, -12, 24, function() StepPreset(-1) end, "Previous Preset", "Applies the previous radar preset.", "ANCHOR_BOTTOM")
-  Button(panel, ">", 444, -12, 24, function() StepPreset(1) end, "Next Preset", "Applies the next radar preset.", "ANCHOR_BOTTOM")
+  Button(panel, ">", 468, -12, 24, function() StepPreset(1) end, "Next Preset", "Applies the next radar preset.", "ANCHOR_BOTTOM")
 
-  local saveBtn = Button(panel, "Save", 472, -12, 56, function()
+  local saveBtn = Button(panel, "Save", 498, -12, 56, function()
     if S.MatchPreset() then return end
     ShowDialog({
       text = "Name your new radar preset:", edit = true, default = "", yes = "Save",
@@ -598,7 +588,7 @@ local function buildBody(panel, isFloat)
     })
   end, "Save Preset", "Saves your current radar settings as a reusable preset.", "ANCHOR_BOTTOM")
 
-  local delBtn = Button(panel, "Delete", 532, -12, 60, function()
+  local delBtn = Button(panel, "Delete", 558, -12, 60, function()
     local name = S.MatchPreset()
     if not name or S.IsBuiltin(name) then return end
     ShowDialog({
@@ -607,8 +597,38 @@ local function buildBody(panel, isFloat)
     })
   end, "Delete Preset", "Deletes the selected saved preset. Built-in presets cannot be deleted.", "ANCHOR_BOTTOM")
 
+  -- Second row: Theme selector bar matching Preset bar width and < / > buttons (290, 316 w=150, 468)
+  Label(panel, "Theme", 242, -45, "GameFontNormal")
+  local themeBtn, themePopup = ListDropdown(panel, 316, -40, 150,
+    function()
+      if GR.Themes.Matching() and GR.Themes.HudLoaded() then return "Compass HUD" end
+      return (GR.Themes.Selected():gsub("^hud:", ""))
+    end,
+    function()
+      local now = not (GR.Themes.Matching() and GR.Themes.HudLoaded()) and GR.Themes.Selected()
+      local items = {}
+      local function add(text, value) items[#items + 1] = { text = text, value = value, selected = value == now } end
+      add(GR.Themes.ORIGINAL, GR.Themes.ORIGINAL)
+      for _, n in ipairs(GR.Themes.BUILTIN_ORDER) do add(n, n) end
+      for _, n in ipairs(GR.Themes.HudSaved()) do add(n .. " (saved)", "hud:" .. n) end
+      return items
+    end,
+    function(name) GR.Themes.Select(name) end,
+    isFloat and "GRThemePopupFloat" or "GRThemePopup", 160)
+  HoverTip(themeBtn, "Theme", "Color palette for radar walls, contours, routes, backdrop, and icons.", "ANCHOR_BOTTOM")
+
+  local function StepTheme(dir)
+    local all = GR.Themes.AllNames()
+    local cur = GR.Themes.Selected()
+    local idx = 1
+    for i, n in ipairs(all) do if n == cur then idx = i; break end end
+    GR.Themes.Select(all[(idx - 1 + dir) % #all + 1])
+  end
+  Button(panel, "<", 290, -40, 24, function() StepTheme(-1) end, "Previous Theme", "Applies the previous color theme.", "ANCHOR_BOTTOM")
+  Button(panel, ">", 468, -40, 24, function() StepTheme(1) end, "Next Theme", "Applies the next color theme.", "ANCHOR_BOTTOM")
+
   if not isFloat then
-    Button(panel, "Live Popout...", 472, -40, 120, function() S.ToggleFloat() end,
+    Button(panel, "Live Popout...", 498, -40, 120, function() S.ToggleFloat() end,
       "Live Popout Window", "Opens a movable floating copy of this settings window so you can watch the radar live while adjusting sliders.", "ANCHOR_BOTTOM")
   end
 
@@ -639,6 +659,52 @@ local function buildBody(panel, isFloat)
   SlA("Line Budget", "budget", Plain, 1)
   SlA("Recenter Delay (s)", "recenter", Dec1, 1)
   SlA("Shatter Time (s)", "decay", Dec1, 1)
+
+  -- Route API selector (supports Grand Navigator by default, Shortest Path Forever, PathLab, Polestar)
+  local routeLabel = Label(panel, "Route API", ax, -549, "GameFontNormal")
+  local routeBtn, routePopup = ListDropdown(panel, ax + 68, -544, 128,
+    function() return GR.RadarSource and GR.RadarSource.ActiveLabel() or "None" end,
+    function()
+      local src = GR.RadarSource
+      local choice = src and src.Choice() or "auto"
+      local items = { { text = "Auto (GN first)", value = "auto", selected = choice == "auto" } }
+      for _, p in ipairs(src and src.PROVIDERS or {}) do
+        local ready = p.get() ~= nil
+        items[#items + 1] = { text = p.label .. (ready and "" or " (off)"), value = p.id, selected = choice == p.id }
+      end
+      items[#items + 1] = { text = "Off", value = "off", selected = choice == "off" }
+      return items
+    end,
+    function(id) if GR.RadarSource then GR.RadarSource.SetChoice(id) end end,
+    isFloat and "GRRoutePopupFloat" or "GRRoutePopup", 185)
+  routeBtn:SetScript("OnEnter", GR.Guard("settings tip", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Route API", 1, 1, 1)
+    GameTooltip:AddLine("Selects which navigation addon draws routes on the radar. Auto uses Grand Navigator first, then Shortest Path Forever, PathLab, or Polestar.", 0.8, 0.8, 0.8, true)
+    local avail = GR.RadarSource and GR.RadarSource.Available() or {}
+    if #avail >= 2 then
+      local names = {}
+      for _, p in ipairs(avail) do names[#names + 1] = p.label end
+      GameTooltip:AddLine("Warning: multiple route addons detected (" .. table.concat(names, ", ") .. "). Pick one here or disable extras.", 1, 0.7, 0.3, true)
+    elseif #avail == 1 then
+      GameTooltip:AddLine("Detected: " .. avail[1].label, 0.4, 0.9, 0.4, true)
+    else
+      GameTooltip:AddLine("No supported route addon detected.", 0.65, 0.65, 0.65, true)
+    end
+    GameTooltip:Show()
+  end))
+  routeBtn:SetScript("OnLeave", GR.Guard("settings tip", function() if GameTooltip then GameTooltip:Hide() end end))
+  refreshers[#refreshers + 1] = function()
+    local avail = GR.RadarSource and GR.RadarSource.Available() or {}
+    if #avail >= 2 then
+      routeLabel:SetText("Route (!)")
+      routeLabel:SetTextColor(1, 0.7, 0.3)
+    else
+      routeLabel:SetText("Route API")
+      routeLabel:SetTextColor(1, 0.82, 0)
+    end
+  end
 
   -- Column B (bx = 228, width 170): Display & Marks -------------------------------------------------------------------------------
   local bx = 228
@@ -736,6 +802,7 @@ local function buildBody(panel, isFloat)
   panel:SetScript("OnHide", function()
     if presetPopup then presetPopup:Hide() end
     themePopup:Hide()
+    if routePopup then routePopup:Hide() end
     if dialog then dialog:Hide() end
   end)
 end

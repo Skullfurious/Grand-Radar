@@ -114,6 +114,15 @@ local function paletteFor(name)
   local db = saved and hudDB()
   if db and type(db.themes) == "table" then return fromHud(db.themes[saved]) end
 end
+T.PaletteFor = paletteFor
+
+-- Ordered list of all selectable theme values (Radar original, built-ins, then Compass HUD saved themes).
+function T.AllNames()
+  local out = { T.ORIGINAL }
+  for _, n in ipairs(T.BUILTIN_ORDER) do out[#out + 1] = n end
+  for _, n in ipairs(T.HudSaved()) do out[#out + 1] = "hud:" .. n end
+  return out
+end
 
 -- The palette in effect, or nil for the radar's own colours.
 function T.Palette()

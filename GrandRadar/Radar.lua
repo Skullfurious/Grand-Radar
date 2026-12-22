@@ -69,26 +69,26 @@ Radar.MASK = "Interface\\AddOns\\GrandRadar\\media\\radar_mask"
 -- The numbers a user can change: name -> { saved key, lowest, highest, default, decimals, step, label }. The settings window and the slash command read this.
 Radar.NUMBERS = {
   scale = { "radarScale", 1.5, 12, 3.11, 2, 0.5, "Zoom (pixels a yard)" },
-  size = { "radarSize", 200, 1400, 650, 0, 50, "Size (pixels)" },
-  alpha = { "radarAlpha", 0.1, 1, 1, 2, 0.05, "Terrain and route (all of it)" },
-  route = { "radarRoute", 0.1, 1, 0.6, 2, 0.05, "Route and target" },
+  size = { "radarSize", 200, 1400, 550, 0, 50, "Size (pixels)" },
+  alpha = { "radarAlpha", 0.1, 1, 0.95, 2, 0.05, "Terrain and route (all of it)" },
+  route = { "radarRoute", 0.1, 1, 0.65, 2, 0.05, "Route and target" },
   routeSize = { "radarRouteSize", 0.4, 2, 0.7, 2, 0.05, "Route thickness and dots" },
-  backdrop = { "radarBackdrop", 0, 1, 0.2, 2, 0.05, "Dark blue backdrop (0 = off)" },
-  fill = { "radarFill", 0, 1, 0.5, 2, 0.05, "Unwalkable ground fill (0 = off)" },
-  walls = { "radarWalls", 0, 1, 0.5, 2, 0.05, "Walls and ground edges (0 = off)" },
-  floors = { "radarFloors", 0, 1, 0.1, 2, 0.05, "Walls of other floors (0 = off)" },
-  contours = { "radarContours", 0, 1, 0.15, 2, 0.05, "Terrain contour lines (0 = off)" },
-  streets = { "radarStreets", 0, 1, 0.25, 2, 0.05, "Street contour lines (0 = off)" },
+  backdrop = { "radarBackdrop", 0, 1, 0.15, 2, 0.05, "Dark blue backdrop (0 = off)" },
+  fill = { "radarFill", 0, 1, 0.4, 2, 0.05, "Unwalkable ground fill (0 = off)" },
+  walls = { "radarWalls", 0, 1, 0.55, 2, 0.05, "Walls and ground edges (0 = off)" },
+  floors = { "radarFloors", 0, 1, 0, 2, 0.05, "Walls of other floors (0 = off)" },
+  contours = { "radarContours", 0, 1, 0, 2, 0.05, "Terrain contour lines (0 = off)" },
+  streets = { "radarStreets", 0, 1, 0, 2, 0.05, "Street contour lines (0 = off)" },
   wallWidth = { "radarWallWidth", 1, 12, 2, 0, 1, "Wall line width (pixels)" },
-  lineWidth = { "radarLineWidth", 1, 10, 2, 0, 1, "Contour line width (pixels)" },
-  icons = { "radarIcons", 0, 1, 0.8, 2, 0.05, "Quest and service icons (0 = off)" },
-  labels = { "radarLabels", 0, 1, 0.55, 2, 0.05, "Names beside the icons (0 = off)" },
-  player = { "radarPlayer", 0, 1, 0.5, 2, 0.05, "Your arrow" },
+  lineWidth = { "radarLineWidth", 1, 10, 1, 0, 1, "Contour line width (pixels)" },
+  icons = { "radarIcons", 0, 1, 0.75, 2, 0.05, "Quest and service icons (0 = off)" },
+  labels = { "radarLabels", 0, 1, 0.5, 2, 0.05, "Names beside the icons (0 = off)" },
+  player = { "radarPlayer", 0, 1, 0.55, 2, 0.05, "Your arrow" },
   arrow = { "radarArrow", 16, 120, 18, 0, 2, "Your arrow (pixels)" },
-  cone = { "radarCone", 0, 1, 0.25, 2, 0.05, "Cone of vision (0 = off)" },
-  coneSize = { "radarConeSize", 40, 800, 240, 0, 10, "Cone of vision size (pixels)" },
-  decay = { "radarDecay", 0, 2, 0.8, 1, 0.1, "Shatter time (s, 0 = off)" },
-  budget = { "radarBudget", 2000, 40000, 12000, 0, 500, "Most line pieces drawn at once" },
+  cone = { "radarCone", 0, 1, 0, 2, 0.05, "Cone of vision (0 = off)" },
+  coneSize = { "radarConeSize", 40, 800, 200, 0, 10, "Cone of vision size (pixels)" },
+  decay = { "radarDecay", 0, 2, 0.5, 1, 0.1, "Shatter time (s, 0 = off)" },
+  budget = { "radarBudget", 2000, 40000, 6000, 0, 500, "Most line pieces drawn at once" },
   recenter = { "radarRecenter", 0, 30, 5, 1, 0.5, "Recentre after (s, 0 = never)" },
 }
 Radar.ORDER = { "scale", "size", "alpha", "route", "routeSize", "backdrop", "fill", "walls", "floors", "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow", "cone", "coneSize", "decay", "budget", "recenter" }
@@ -132,11 +132,13 @@ function Radar.Note(text, ...)
   if #recEvents > Radar.RECORD_EVENTS then table.remove(recEvents, 1) end
 end
 -- Settings ---------------------------------------------------------------------------------------------------------------------------
+local reopening = false
 function Radar.On() return opts().radar == true end
 function Radar.SetOn(on)
+  reopening = false
   opts().radar = on and true or nil
   pan[1], pan[2] = 0, 0 -- shown or hidden, the view is on you
-    if Radar.Apply then Radar.Apply() end
+  if Radar.Apply then Radar.Apply() end
   return Radar.On()
 end
 -- The value of a number setting: the saved one when it is a real number in range, else the default. Nothing for a name that is not a setting.
@@ -234,29 +236,30 @@ function Radar.SetCull(on)
   if Radar.OnSet then Radar.OnSet("cull") end
   return Radar.CullOn()
 end
--- Whether wall pieces that lie on one line and touch or overlap are merged into one piece before they are laid out (off by default; see Source.Merge): fewer pieces to draw, and no
+-- Whether wall pieces that lie on one line and touch or overlap are merged into one piece before they are laid out (on by default; see Source.Merge): fewer pieces to draw, and no
 -- piece drawn twice over another.
-function Radar.MergeOn() return opts().radarMerge == true end
+function Radar.MergeOn() return opts().radarMerge ~= false end
 -- Turns the merging on or off (true or false; anything else changes nothing). Returns whether it is on. The cells are laid out again when it changes.
 function Radar.SetMerge(on)
-  if on == true then opts().radarMerge = true elseif on == false then opts().radarMerge = nil end
+  if on == true then opts().radarMerge = nil elseif on == false then opts().radarMerge = false end
   if Radar.OnSet then Radar.OnSet("merge") end
   return Radar.MergeOn()
 end
--- How much of the faintly drawn layers is laid out: "balanced" (the default: every second plain contour and street line, and none of the walls of other floors shorter than 2 yards),
--- "full" (everything) or "light" (index lines only, and no wall of another floor under 4 yards). The walls on the main level and the edges of the ground are always whole (see
+-- How much of the faintly drawn layers is laid out: "light" (the default: index lines only, and no wall of another floor under 4 yards),
+-- "balanced" (every second plain contour and street line, and none of the walls of other floors shorter than 2 yards) or
+-- "full" (everything). The walls on the main level and the edges of the ground are always whole (see
 -- Source.Lines). The names, in the order the cycle button goes through them.
-Radar.DETAILS = { "balanced", "full", "light" }
+Radar.DETAILS = { "light", "balanced", "full" }
 function Radar.Detail()
   local d = opts().radarDetail
-  return (d == "full" or d == "light") and d or "balanced"
+  return (d == "full" or d == "balanced") and d or "light"
 end
 -- Chooses the detail by name. Returns the one in force, or false and a reason for a name that is not one. The cells are laid out again when it changes.
 function Radar.SetDetail(name)
   if type(name) ~= "string" then return false, "no such detail" end
   name = name:lower()
   if name ~= "balanced" and name ~= "full" and name ~= "light" then return false, "no such detail" end
-  opts().radarDetail = name ~= "balanced" and name or nil
+  opts().radarDetail = name ~= "light" and name or nil
   if Radar.OnSet then Radar.OnSet("detail") end
   return Radar.Detail()
 end
@@ -797,6 +800,34 @@ local function layRoom(cell, pool, room, list, cx, cy, scale, px, u, keep)
   return room - pool.n
 end
 
+-- Frees textures from ready cells strictly farther from the player than `curD2` (farthest first) so the line budget
+-- always radiates outwards from the player rather than starving cells near the player for old edge cells.
+local function evictFarther(curKey, curD2, wantRoom)
+  local room = Radar.Budget() - drawnTextures(curKey)
+  if room >= wantRoom then return room end
+  local px, py = state.px, state.py
+  if not (px and py) then return room end
+  local victims = {}
+  for k, c in pairs(cells) do
+    if k ~= curKey and c.ready and not c.building then
+      local d2 = (c.cx - px) ^ 2 + (c.cy - py) ^ 2
+      if d2 > curD2 + 1 then
+        local n = cellTextures(c)
+        if n > 0 then victims[#victims + 1] = { key = k, cell = c, d2 = d2, n = n } end
+      end
+    end
+  end
+  table.sort(victims, function(a, b) return a.d2 > b.d2 end)
+  for _, v in ipairs(victims) do
+    release(v.cell)
+    cells[v.key] = nil
+    cullDirty = true
+    room = room + v.n
+    if room >= wantRoom then break end
+  end
+  return room
+end
+
 -- Job step: lays out one cell from the source: its fill, then its lines as pieces, a few at a time. A layer whose setting is 0
 -- is not laid out at all.
 local function buildCell(src, cell, map)
@@ -810,9 +841,16 @@ local function buildCell(src, cell, map)
   layFill(cell.fill, want.fill and lines.fill or nil, cx, cy, scale, u)
   trim(cell.fill, cell.fill.n)
   awaitLoaded(cell, { { cell.fill, want.fill and lines.fill or nil } })
-  -- the layers in the order they matter, each with what the budget leaves
+  -- the layers in the order they matter, each with what the budget leaves; evict farther cells if needed so budget radiates from player
   cell.starved = false
-  local room = Radar.Budget() - drawnTextures(cell.ix .. ":" .. cell.iy) - cell.fill.n
+  local curKey = cell.ix .. ":" .. cell.iy
+  local needWalls = want.walls and min(Radar.CELL_WALLS, #(lines.walls or none) + #(lines.edges or none)) or 0
+  local needStreets = want.streets and (min(Radar.CELL_LINES, #(lines.streets or none)) + min(Radar.CELL_LINES, #(lines.sindex or none))) or 0
+  local needContours = want.contours and (min(Radar.CELL_LINES, #(lines.contours or none)) + min(Radar.CELL_LINES, #(lines.index or none))) or 0
+  local needFloors = want.floors and min(Radar.CELL_WALLS, #(lines.floors or none)) or 0
+  local need = min(Radar.Budget(), cell.fill.n + needWalls + needStreets + needContours + needFloors)
+  local curD2 = (state.px and state.py) and ((cx - state.px) ^ 2 + (cy - state.py) ^ 2) or 0
+  local room = evictFarther(curKey, curD2, need) - cell.fill.n
   room = layRoom(cell, cell.walls, room, want.walls and lines.walls or none, cx, cy, scale, ww, u)
   room = layRoom(cell, cell.walls, room + cell.walls.n, want.walls and lines.edges or none, cx, cy, scale, ww, u, true)
   trim(cell.walls, cell.walls.n)
@@ -870,10 +908,10 @@ local function slide(w, st, memo, wx, wy, u)
   return { px, py, r }
 end
 
--- Job: lays out the wanted cells that are not ready, the one nearest to where the player is heading first, until none is left.
+-- Job: lays out the wanted cells that are not ready, radiating outward from the player (nearest first), until none is left.
 local function runCells(src, map)
   while true do
-    local tx, ty = state.px + vx * Radar.LOOK_SECONDS, state.py + vy * Radar.LOOK_SECONDS
+    local tx, ty = state.px, state.py
     local pick, best
     for _, w in ipairs(wanted) do
       local c = cells[w.key]
@@ -1540,9 +1578,26 @@ local function update(dt)
       keepSet = {}
       for _, w in ipairs(Radar.Wanted(ex, ey, Radar.Size(), Radar.NUMBERS.scale[4])) do keepSet[w.key] = true end
     end
+    local maxFilledD2 = -1
+    for k, cell in pairs(cells) do
+      if not cell.building then
+        if not keepSet[k] then
+          release(cell); cells[k] = nil
+        elseif cell.ready and cellTextures(cell) > 0 then
+          local d2 = (cell.cx - ex) ^ 2 + (cell.cy - ey) ^ 2
+          if d2 > maxFilledD2 then maxFilledD2 = d2 end
+        end
+      end
+    end
+    -- Re-queue any starved cell closer to the player than a filled edge cell (or when room opened up) so budget always radiates outward from the player.
     local room = Radar.Budget() - drawnTextures(nil)
     for k, cell in pairs(cells) do
-      if not cell.building and (not keepSet[k] or (cell.starved and room > 300 and (cell.cx - ex) ^ 2 + (cell.cy - ey) ^ 2 < (Radar.CELL * 1.5) ^ 2)) then release(cell); cells[k] = nil end -- a cell laid out short of room gets another try once it is near the middle and there is room
+      if not cell.building and cell.starved and wantedSet[k] then
+        local d2 = (cell.cx - ex) ^ 2 + (cell.cy - ey) ^ 2
+        if d2 + 1 < maxFilledD2 or (room > 300 and d2 < (Radar.CELL * 1.5) ^ 2) then
+          release(cell); cells[k] = nil
+        end
+      end
     end
   end
   -- more cells to lay out: a job does them, a few rectangles a frame
@@ -1712,7 +1767,41 @@ function Radar.Rebuild()
   return true
 end
 
--- Tints your arrow and cone (nil puts their own artwork colours back), then redraws with the current colour tables.
+-- Forces the route overlay to repaint on the next update (e.g. when the route provider changes).
+function Radar.RefreshRoute()
+  routeAt = nil
+  routeKey = nil
+end
+
+-- Closes and immediately reopens the radar (without shatter) so WoW's renderer cleanly redraws every line, fill, route, and mark.
+function Radar.Bounce()
+  if not frame then return false end
+  if not Radar.On() and not reopening then
+    Radar.Rebuild()
+    return true
+  end
+  if leaving then finishLeave() end
+  visible = false
+  opts().radar = nil
+  if Radar.ApplyLive then Radar.ApplyLive() end
+  if Radar.Marks then Radar.Marks.Hide() end
+  routeAt, routeKey, failedAt = nil, nil, nil
+  reopening = true
+  local ct = GN.Global("C_Timer")
+  local function reopen()
+    if not reopening then return end
+    reopening = false
+    Radar.SetOn(true)
+  end
+  if ct and ct.After then
+    ct.After(0, reopen)
+  else
+    reopen()
+  end
+  return true
+end
+
+-- Tints your arrow and cone (nil puts their own artwork colours back), then closes and reopens the radar so all lines redraw with the new colour tables.
 function Radar.SetColors(arrow, cone)
   Radar.colorStamp = (Radar.colorStamp or 0) + 1
   Radar.arrowColor, Radar.coneColor = arrow, cone
@@ -1720,7 +1809,7 @@ function Radar.SetColors(arrow, cone)
   local b = Radar.BACKDROP_COLOR
   frame.backdrop:SetColorTexture(b[1], b[2], b[3], 1)
   tintPlayer()
-  Radar.Rebuild()
+  Radar.Bounce()
 end
 
 -- How many contour segments and wall segments are on the screen, how many route segments, how many cells are ready, and how many textures are masked of all made

@@ -11,6 +11,8 @@ local function handle(args)
     if GR.Settings and GR.Settings.Open then GR.Settings.Open(); return end
   elseif v == "config" or v == "panel" then
     if GR.Settings and GR.Settings.ToggleFloat then GR.Settings.ToggleFloat(); return end
+  elseif v == "install" or v == "setup" then
+    if GR.Install and GR.Install.Rerun then GR.Install.Rerun(); return end
   elseif v == "toggle" then
     R.SetOn(not R.On())
     return P("radar: %s", R.On() and "on" or "off")
@@ -81,7 +83,7 @@ local function handle(args)
     if rest == "on" or rest == "off" then GR.Places.Set(v, rest == "on") end
     return P("radar %s: %s", v, GR.Places.On(v) and "on" or "off")
   elseif v == "help" then
-    return P("/gradar [options | config | toggle | on | off | unlock | lock | reset | rebuild | diag | <setting> N | detail | style | fade | drag | cull | merge | givers | objectives | services | names]")
+    return P("/gradar [options | config | install | toggle | on | off | unlock | lock | reset | rebuild | diag | <setting> N | detail | style | fade | drag | cull | merge | givers | objectives | services | names]")
   end
   local _, _, _, cellsReady = R.Drawn()
   P("radar is %s (%d cells, size %d, zoom %s). /gradar options | config | help", R.On() and "on" or "off", cellsReady, R.Size(), R.Scale())

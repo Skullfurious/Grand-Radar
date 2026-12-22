@@ -164,15 +164,191 @@ function Source.Lines(map, cx, cy, size, detail, merge)
   return out
 end
 
--- Routes to draw: reads GrandNavigatorAPI.OverlayRoutes(map) when GrandNavigator is installed, plus any test layers on Source.extraRoutes.
+-- Route providers -------------------------------------------------------------------------------------------------------------
+-- Supported route addons in priority order (Grand Navigator by default). Each entry has:
+--   id: saved option key, addon: folder name, label: display name, url: CurseForge path,
+--   get(): returns the loaded API table or nil, routes(api, map): appends { points = ..., color = ... } into out.
+local function getSPF()
+  local core = GN.Global("ForeverCore")
+  local kit = type(core) == "table" and core.APIKit
+  if kit and kit.Addons then
+    local ok, list = pcall(kit.Addons)
+    if ok and type(list) == "table" then
+      for _, e in ipairs(list) do
+        if e.name == "ShortestPathForever" and type(e.api) == "table" then return e.api end
+      end
+    end
+  end
+  local spf = GN.Global("ShortestPathForever")
+  if type(spf) == "table" and type(spf.API) == "table" then return spf.API end
+  return nil
+end
+
+local function routesGN(api, map, out)
+  if type(api.OverlayRoutes) ~= "function" then return end
+  local ok, list = pcall(api.OverlayRoutes, map)
+  if ok and type(list) == "table" then
+    for i = 1, #list do out[#out + 1] = list[i] end
+  end
+end
+
+local function routesSPF(api, map, out)
+  if type(api.Guidance) == "function" then
+    local ok, g = pcall(api.Guidance)
+    if ok and type(g) == "table" and type(g.waypoints) == "table" and #g.waypoints >= 1 then
+      local pts = {}
+      local idx = type(g.index) == "number" and g.index >= 1 and g.index or 1
+      local startAt = idx > 1 and (idx - 1) or 1
+      if idx == 1 then
+        local pm, px, py = GN.PlayerWorld()
+        if pm == map and GN.GoodXY(px, py) then pts[#pts + 1] = { x = px, y = py } end
+      end
+      for i = startAt, #g.waypoints do
+        local w = g.waypoints[i]
+        if type(w) == "table" and w.map and w.x and w.y then
+          local c, wx, wy = GN.World(w.map, w.x, w.y)
+          if c == map and GN.GoodXY(wx, wy) then pts[#pts + 1] = { x = wx, y = wy } end
+        end
+      end
+      if #pts >= 2 then
+        out[#out + 1] = { points = pts }
+        return
+      end
+    end
+  end
+  if type(api.Journey) == "function" then
+    local ok, j = pcall(api.Journey)
+    if ok and type(j) == "table" and type(j.legs) == "table" then
+      for _, leg in ipairs(j.legs) do
+        local f, t = leg.from, leg.to
+        if type(f) == "table" and type(t) == "table" then
+          local c1, x1, y1 = GN.World(f.map, f.x, f.y)
+          local c2, x2, y2 = GN.World(t.map, t.x, t.y)
+          if c1 == map and c2 == map and GN.GoodXY(x1, y1) and GN.GoodXY(x2, y2) then
+            out[#out + 1] = { points = { { x = x1, y = y1 }, { x = x2, y = y2 } } }
+          end
+        end
+      end
+    end
+  end
+end
+
+local function routesPathlab(api, map, out)
+  if type(api.GetRoute) ~= "function" then return end
+  local ok, legs = pcall(api.GetRoute)
+  if not (ok and type(legs) == "table") then return end
+  for _, leg in ipairs(legs) do
+    if type(leg) == "table" and leg.map == map and type(leg.points) == "table" and #leg.points >= 2 then
+      out[#out + 1] = { points = leg.points }
+    end
+  end
+end
+
+local function routesPolestar(nav, map, out)
+  if type(nav.GetRouteGeometry) ~= "function" then return end
+  local ok, geom = pcall(nav.GetRouteGeometry)
+  if not (ok and type(geom) == "table" and type(geom.legs) == "table") then return end
+  for _, leg in ipairs(geom.legs) do
+    if type(leg) == "table" and type(leg.pts) == "table" and #leg.pts >= 2 then
+      local pts = {}
+      for _, p in ipairs(leg.pts) do
+        if type(p) == "table" and p[1] == map and GN.GoodXY(p[2], p[3]) then
+          pts[#pts + 1] = { x = p[2], y = p[3] }
+        end
+      end
+      if #pts >= 2 then out[#out + 1] = { points = pts } end
+    end
+  end
+end
+
+Source.PROVIDERS = {
+  { id = "gn", addon = "GrandNavigator", label = "Grand Navigator", url = "curseforge.com/wow/addons/grand-navigator",
+    get = function() local a = GN.Global("GrandNavigatorAPI"); return type(a) == "table" and type(a.OverlayRoutes) == "function" and a or nil end,
+    routes = routesGN },
+  { id = "spf", addon = "ShortestPathForever", label = "Shortest Path Forever", url = "curseforge.com/wow/addons/shortest-path-forever",
+    get = getSPF,
+    routes = routesSPF },
+  { id = "pathlab", addon = "Pathlab", label = "PathLab", url = "curseforge.com/wow/addons/pathlab-precision-pathfinding",
+    get = function() local a = GN.Global("PathlabAPI"); return type(a) == "table" and type(a.GetRoute) == "function" and a or nil end,
+    routes = routesPathlab },
+  { id = "polestar", addon = "Polestar", label = "Polestar", url = "curseforge.com/wow/addons/polestar",
+    get = function() local p = GN.Global("Polestar"); return type(p) == "table" and type(p.Nav) == "table" and type(p.Nav.GetRouteGeometry) == "function" and p.Nav or nil end,
+    routes = routesPolestar },
+}
+
+local function addonEnabled(name)
+  local ca = GN.Global("C_AddOns")
+  local un = GN.Global("UnitName")
+  if not (ca and ca.GetAddOnEnableState) then return false end
+  local who = un and select(2, pcall(un, "player")) or nil
+  local ok, st = pcall(ca.GetAddOnEnableState, name, who)
+  return ok and type(st) == "number" and st > 0
+end
+
+-- Providers whose API is loaded right now, in priority order.
+function Source.Available()
+  local out = {}
+  for _, p in ipairs(Source.PROVIDERS) do
+    if p.get() then out[#out + 1] = p end
+  end
+  return out
+end
+
+-- Saved route provider preference: "auto" (Grand Navigator first), a provider id, or "off".
+function Source.Choice()
+  local c = GN.DB().opts.radarRouteSource
+  if c == "off" then return "off" end
+  for _, p in ipairs(Source.PROVIDERS) do if p.id == c then return c end end
+  return "auto"
+end
+
+function Source.SetChoice(id)
+  if id == "off" then
+    GN.DB().opts.radarRouteSource = "off"
+  else
+    local valid = false
+    for _, p in ipairs(Source.PROVIDERS) do if p.id == id then valid = true; break end end
+    GN.DB().opts.radarRouteSource = valid and id or nil
+  end
+  if GN.Radar and GN.Radar.RefreshRoute then GN.Radar.RefreshRoute() end
+  return Source.Choice()
+end
+
+-- Active provider table, or nil when off or none is available.
+function Source.Active()
+  local choice = Source.Choice()
+  if choice == "off" then return nil end
+  local list = Source.Available()
+  if choice ~= "auto" then
+    for _, p in ipairs(list) do if p.id == choice then return p end end
+  end
+  return list[1]
+end
+
+function Source.ActiveLabel()
+  local choice = Source.Choice()
+  if choice == "off" then return "Off" end
+  local act = Source.Active()
+  if choice == "auto" then
+    return act and ("Auto (" .. act.label .. ")") or "Auto (None)"
+  end
+  return act and act.label or (choice .. " (off)")
+end
+
+function Source.WarnOn() return GN.DB().opts.radarRouteWarn ~= false end
+function Source.SetWarn(on)
+  if on == false then GN.DB().opts.radarRouteWarn = false else GN.DB().opts.radarRouteWarn = nil end
+  return Source.WarnOn()
+end
+
+-- Routes to draw: reads the active route provider (Grand Navigator by default, or Shortest Path Forever, PathLab, Polestar),
+-- plus any test layers on Source.extraRoutes.
 function Source.Routes(map)
   local out = {}
-  local api = GN.Global("GrandNavigatorAPI")
-  if api and api.OverlayRoutes then
-    local ok, list = pcall(api.OverlayRoutes, map)
-    if ok and type(list) == "table" then
-      for i = 1, #list do out[#out + 1] = list[i] end
-    end
+  local prov = Source.Active()
+  if prov then
+    local api = prov.get()
+    if api then pcall(prov.routes, api, map, out) end
   end
   if type(Source.extraRoutes) == "table" then
     for _, layer in pairs(Source.extraRoutes) do
@@ -183,6 +359,26 @@ function Source.Routes(map)
   end
   return out
 end
+
+-- One-line chat warning at login when more than one route provider addon is enabled/loaded.
+local function warnMultiple()
+  if not Source.WarnOn() then return end
+  local seen, names = {}, {}
+  for _, p in ipairs(Source.PROVIDERS) do
+    if p.get() or addonEnabled(p.addon) then
+      if not seen[p.id] then seen[p.id] = true; names[#names + 1] = p.label end
+    end
+  end
+  if #names < 2 then return end
+  local act = Source.Active()
+  GN.Print("|cffffb84dMultiple route addons detected (%s).|r Using %s on the radar. Change it in /gradar or disable extras.",
+    table.concat(names, ", "), act and act.label or "none")
+end
+
+GN.On("PLAYER_LOGIN", function()
+  local ct = GN.Global("C_Timer")
+  if ct and ct.After then ct.After(6, warnMultiple) end
+end)
 
 local ok, why = GN.Radar.SetSource(Source)
 if not ok then GN.Fail("radar source", "the radar lacks " .. tostring(why)) end

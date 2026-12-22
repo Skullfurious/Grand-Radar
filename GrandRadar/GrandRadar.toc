@@ -5,7 +5,7 @@
 ## Author: skullfurious
 ## Version: 1.0.0
 ## SavedVariables: GrandRadarDB
-## OptionalDeps: GrandNavigator, QuestieDB, GrandCompassHUD
+## OptionalDeps: GrandNavigator, ShortestPathForever, Pathlab, Polestar, QuestieDB, GrandCompassHUD
 ## IconTexture: Interface\AddOns\GrandRadar\media\icon
 
 Core.lua
@@ -19,4 +19,5 @@ RadarMarks.lua
 Themes.lua
 Keys.lua
 Settings.lua
+Install.lua
 Commands.lua
