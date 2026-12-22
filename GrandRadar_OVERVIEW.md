@@ -18,12 +18,12 @@ Single author (**skullfurious**). Aimed at a polished public release. Split out 
 
 | | |
 |---|---|
-| Live PC addon folders (authoritative in-game copy) | `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\GrandRadar`, `GrandRadar_Data_EK`, `GrandRadar_Data_KA`, `GrandRadar_Data_ZI` |
-| Unified publish repo (local) | `C:\Users\Devou\.gemini\antigravity\scratch\Grand-Radar` |
+| Source (authoritative) | This repository: `GrandRadar/` and the three `GrandRadar_Data_*/` folders |
+| Deploying to the game | `..\deploy.ps1 GrandRadar`, see `CLAUDE.md` |
 | Public repo | `https://github.com/Skullfurious/Grand-Radar` |
 | CurseForge | Not listed yet (`X-Curse-Project-ID` to be added to `GrandRadar.toc` once created) |
 
-**Important gotcha:** WoW requires all four folders (`GrandRadar` and the three `GrandRadar_Data_*` packs) to sit as siblings directly inside `Interface\AddOns\`. On the PC, each of those four folders has its own local `.git` with no remote, while `Interface\AddOns\.git` belongs to Grand Navigator. The unified GitHub repository (`Grand-Radar`) holds all four folders side by side at the repo root alongside `.pkgmeta` and `.github/workflows/release.yml`. Read files from the live PC folders before editing, and sync changes between the PC folders and the unified repo before committing and pushing.
+**Layout:** WoW requires all four folders to sit as siblings directly inside `Interface\AddOns\`. In this repository they sit side by side at the root, alongside `.pkgmeta` and `.github/workflows/release.yml`. Edit and commit here; the deploy script copies them into the game.
 
 ## How it ships (addon managers)
 

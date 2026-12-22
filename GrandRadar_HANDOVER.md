@@ -6,9 +6,9 @@ What has been built and what is open, as of **2026-12-21**. Read `GrandRadar_OVE
 
 TOC version **1.0.0** across `GrandRadar`, `GrandRadar_Data_EK`, `GrandRadar_Data_KA` and `GrandRadar_Data_ZI` (matching `GR.version = "1.0.0"` in `Core.lua`).
 
-The unified repository (`C:\Users\Devou\.gemini\antigravity\scratch\Grand-Radar`) has been committed, pushed to `https://github.com/Skullfurious/Grand-Radar` on `main`, and tagged `v1.0.0` (triggering `.github/workflows/release.yml` for the GitHub Release zip + `release.json`). CurseForge will be uploaded manually once the project page exists.
+The repository was pushed to `https://github.com/Skullfurious/Grand-Radar` on `main` and tagged `v1.0.0` (triggering `.github/workflows/release.yml` for the GitHub Release zip + `release.json`). CurseForge will be uploaded manually once the project page exists.
 
-On the PC, the four live folders in `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\` (`GrandRadar`, `GrandRadar_Data_EK`, `GrandRadar_Data_KA`, `GrandRadar_Data_ZI`) remain separate local git repos with no remote, matching the files pushed to GitHub (their `## Version` fields were aligned to `1.0.0`).
+This repository is the only source. The game folder receives copies through `..\deploy.ps1 GrandRadar`.
 
 ## History, shortest form
 
@@ -76,4 +76,4 @@ Not verified:
 - **CurseForge listing:** create the CurseForge project page and upload `v1.0.0` manually; later add `## X-Curse-Project-ID: <id>` to `GrandRadar/GrandRadar.toc` and `CF_API_TOKEN` to the repo's Actions secrets for automated uploads.
 - **No localization layer yet:** unlike Grand Compass HUD 1.0.6, all UI strings in `Settings.lua` and `Commands.lua` are English literals.
 - **No offline test suite yet:** `Core.lua` carries the `GR.fakes` seam, ready for an offline suite if needed later.
-- **Keep PC folders and repo in sync:** because the four live PC folders sit inside `Interface\AddOns\` as separate local git repos while the unified repo lives at `C:\Users\Devou\.gemini\antigravity\scratch\Grand-Radar`, sync changes between them before tagging or pushing.
+- **Test the setup tour and route provider choice in game** (added after v1.0.0).
