@@ -228,7 +228,7 @@ end
 
 -- Quest and level changes: what is available and what is to do must be worked out again. The log fires its event at every step of an objective, so that
 -- event only counts when the quests in the log, or which of them are complete, differ from the last time.
-local objectiveCache = {}   -- quest id -> { state, points, name, title }
+local objectiveCache = {}   -- quest id -> { state, complete, points, name, title }
 local logSig
 local function changed()
   logSet, logList, logSig = nil, nil, nil
@@ -236,6 +236,15 @@ local function changed()
   version = version + 1
 end
 Places.Changed = changed
+-- A quest was taken, dropped or handed in. The places of the other quests are the same as before, so they are kept (working out every quest again takes thousands of
+-- map lookups in one frame); only entries that came back without places or a title are asked for again.
+local function questsChanged()
+  logSet, logList, logSig = nil, nil, nil
+  for id, c in pairs(objectiveCache) do
+    if not (c.title and c.points and #c.points > 0) then objectiveCache[id] = nil end
+  end
+  version = version + 1
+end
 local function logChanged()
   logSet, logList = nil, nil
   readLog()
@@ -245,7 +254,8 @@ local function logChanged()
   if sig ~= logSig then logSig = sig; version = version + 1 end
 end
 GN.On("QUEST_LOG_UPDATE", logChanged)
-for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do GN.On(ev, changed) end
+for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do GN.On(ev, questsChanged) end
+for _, ev in ipairs({ "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do GN.On(ev, changed) end
 
 -- Near ------------------------------------------------------------------------------------------------------------------------------------------
 local starts = {}   -- npc id -> { epoch, title } : the first quest of the NPC that is available, or false
@@ -269,9 +279,9 @@ end
 local function questPoints(q)
   local state = QDB.QuestState(q.id)
   local c = objectiveCache[q.id]
-  if not c or c.state ~= state then
+  if not c or c.state ~= state or c.complete ~= q.complete then
     local points, name = QDB.QuestPoints(q.id, q.complete)
-    c = { state = state, points = points, name = name, title = QDB.QuestTitle(q.id) }
+    c = { state = state, complete = q.complete, points = points, name = name, title = QDB.QuestTitle(q.id) }
     objectiveCache[q.id] = c
   end
   return c
@@ -331,8 +341,9 @@ function Places.Near(map, x, y, radius)
         local c = questPoints(q)
         for _, p in ipairs(c.points) do
           if p.map == map then
-            local d = sqrt((p.x - x) ^ 2 + (p.y - y) ^ 2)
-            if d <= radius then
+            local dx, dy = p.x - x, p.y - y
+            if dx <= radius and dx >= -radius and dy <= radius and dy >= -radius and dx * dx + dy * dy <= radius * radius then
+              local d = sqrt(dx * dx + dy * dy)
               if isTurnin then add("turnin", p.x, p.y, c.title, nil, d)
               elseif objectives < Places.MAX_OBJECTIVES then objectives = objectives + 1; add("objective", p.x, p.y, c.title, nil, d) end
             end

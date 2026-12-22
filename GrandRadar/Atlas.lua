@@ -57,6 +57,8 @@ end
 
 -- Reads the varint at `pos` of text s; returns the value and the position after it, or nil when the text ends first.
 local function rd(s, pos)
+  local first = byte(s, pos)
+  if first and first < 128 then return first, pos + 1 end -- most numbers are one byte
   local v, mul = 0, 1
   while true do
     local b = byte(s, pos)
@@ -146,6 +148,27 @@ local function readLines(raw, pos, x0, y0, levels)
   return out, pos
 end
 
+-- The position after a list of lines with levels at `pos` of raw, read past without keeping it; nil for damaged data (the same checks as readLines).
+local function skipLines(raw, pos)
+  local count
+  count, pos = rd(raw, pos)
+  if not count or count > 100000 then return nil end
+  for i = 1, count do
+    local level, n
+    level, pos = rd(raw, pos); n, pos = rd(raw, pos)
+    if not (level and n) or n < 2 or n > 100000 then return nil end
+    local left = 2 * n -- numbers still to pass: two a point; the last byte of a number is below 128
+    while left > 0 do
+      local b = byte(raw, pos)
+      if not b then return nil end
+      pos = pos + 1
+      if b < 128 then left = left - 1 end
+    end
+    if i % 64 == 0 then GN.Slice() end
+  end
+  return pos
+end
+
 -- Reads one list of walls from a block's bytes at pos: the count, a flat list of four numbers a wall (x1, y1, x2, y2 in world yards) and the new position, or nil for damaged data.
 local function readWalls(raw, pos, x0, y0)
   local n
@@ -165,7 +188,7 @@ local function readWalls(raw, pos, x0, y0)
 end
 
 -- Decodes one block (bx, by) of a tile (entry e = { offset, length }). Returns { nw, w = walls on the main level as a flat list of four numbers each (x1, y1, x2, y2), nw2, w2 = the
--- same for the other floors, contours = terrain contour lines with a level, streets = contour lines of the street surface, edges = lines, fill = 1 when the block has unwalkable ground (its picture is in a fill image, see Atlas.FillImage), else 0 }
+-- same for the other floors, raw and at = the bytes and places the contour and street lines are read from when they are asked for (see Atlas.Levels), edges = lines, fill = 1 when the block has unwalkable ground (its picture is in a fill image, see Atlas.FillImage), else 0 }
 -- in world yards, or nil for damaged data. Yields through GN.Slice inside a job.
 local function decodeBlock(tile, e, bx, by)
   local ok, raw = pcall(C_EncodingUtil.DecompressString, sub(tile.s, e[1], e[1] + e[2] - 1), Enum.CompressionMethod.Zlib)
@@ -177,17 +200,29 @@ local function decodeBlock(tile, e, bx, by)
   if not nw then return nil end
   nw2, w2, pos = readWalls(raw, pos, x0, y0)
   if not nw2 then return nil end
-  local contours, streets, edges
-  contours, pos = readLines(raw, pos, x0, y0, true)
-  if not contours then return nil end
-  streets, pos = readLines(raw, pos, x0, y0, true)
-  if not streets then return nil end
+  local edges
+  local at = { contours = pos }
+  pos = skipLines(raw, pos)
+  if not pos then return nil end
+  at.streets = pos
+  pos = skipLines(raw, pos)
+  if not pos then return nil end
   edges, pos = readLines(raw, pos, x0, y0, false)
   if not edges then return nil end
   local fill
   fill, pos = rd(raw, pos)
   if fill ~= 0 and fill ~= 1 then return nil end
-  return { nw = nw, w = w, nw2 = nw2, w2 = w2, contours = contours, streets = streets, edges = edges, fill = fill }
+  return { nw = nw, w = w, nw2 = nw2, w2 = w2, edges = edges, fill = fill, raw = raw, at = at, x0 = x0, y0 = y0 }
+end
+
+-- The terrain contour lines ("contours") or the contour lines of the street surface ("streets") of a decoded block, each line with its level. They are read the first
+-- time they are asked for, since both layers are off by default, and kept with the block. Yields through GN.Slice inside a job.
+function Atlas.Levels(b, name)
+  if not b[name] then
+    b[name] = readLines(b.raw, b.at[name], b.x0, b.y0, true) or {}
+    if b.contours and b.streets then b.raw = nil end
+  end
+  return b[name]
 end
 
 -- Drops the least recently used blocks until the cap holds.

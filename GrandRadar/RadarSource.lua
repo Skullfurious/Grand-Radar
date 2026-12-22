@@ -32,6 +32,8 @@ function Source.Facing() return GN.Facing() end
 -- cover them; the line itself never moves, so no end of an original piece is more than `tol` yards from the piece that replaces it. Pieces that do not merge are kept as they are. Entries
 -- that are not four finite numbers, and pieces of no length, are dropped. Returns a new list. Yields through GN.Slice inside a job.
 Source.MERGE_OFFSET, Source.MERGE_GAP = 0.25, 0.5
+-- Whether a value is a real number a wall can have. The walls come from the atlas, so this leaves out the client's secret-value check of GN.Finite.
+local function real(v) return type(v) == "number" and v > -1e9 and v < 1e9 end
 local GRID = 4   -- yards a side of the cells that find the pieces near one another
 function Source.Merge(list, tol, gap)
   local out = {}
@@ -40,7 +42,7 @@ function Source.Merge(list, tol, gap)
   if not (GN.Finite(gap) and gap >= 0) then gap = Source.MERGE_GAP end
   local segs, order = {}, {}
   for _, e in ipairs(list) do
-    if type(e) == "table" and GN.Finite(e[1]) and GN.Finite(e[2]) and GN.Finite(e[3]) and GN.Finite(e[4]) then
+    if type(e) == "table" and real(e[1]) and real(e[2]) and real(e[3]) and real(e[4]) then
       local dx, dy = e[3] - e[1], e[4] - e[2]
       local len = math.sqrt(dx * dx + dy * dy)
       if len > 1e-6 then
@@ -112,9 +114,10 @@ end
 -- that is this square), or nil when there is none. Empty lists where the atlas has no block. `detail` thins what is drawn faintly (never the walls on the main level or the edges of the ground, nor the index
 -- lines): "full" gives everything; "balanced" leaves out the odd levels of the plain contour and street lines and the walls of other floors under FLOOR_MIN.balanced yards;
 -- "light" leaves out all plain contour and street lines and the walls of other floors under FLOOR_MIN.light yards. Anything else is "full". With `merge` the walls and the walls of other floors
--- go through Source.Merge first (before the short ones are left out). Yields through GN.Slice inside a job.
+-- go through Source.Merge first (before the short ones are left out). `want` ({ walls, floors, contours, streets = true or false }) leaves the lists of a layer that is not wanted empty
+-- (`walls` covers the edges too), so layers that are off cost nothing; nil gives every layer. Yields through GN.Slice inside a job.
 Source.FLOOR_MIN = { balanced = 2, light = 4 }
-function Source.Lines(map, cx, cy, size, detail, merge)
+function Source.Lines(map, cx, cy, size, detail, merge, want)
   local out = { walls = {}, floors = {}, edges = {}, contours = {}, index = {}, streets = {}, sindex = {} }
   if not (GN.GoodNumber(map) and GN.GoodXY(cx, cy) and size == Atlas.BLOCK) then return out end
   local b = Atlas.Block(map, floor(cx / size), floor(cy / size))
@@ -136,8 +139,8 @@ function Source.Lines(map, cx, cy, size, detail, merge)
     end
     return kept
   end
-  out.walls = flat(b.w, b.nw)
-  out.floors = flat(b.w2, b.nw2, Source.FLOOR_MIN[detail])
+  if not want or want.walls then out.walls = flat(b.w, b.nw) end
+  if not want or want.floors then out.floors = flat(b.w2, b.nw2, Source.FLOOR_MIN[detail]) end
   if b.fill == 1 then
     local file, l, r, t, bt = Atlas.FillImage(map, floor(cx / size), floor(cy / size))
     if file then out.fill = { file = file, l, r, t, bt } end
@@ -158,9 +161,9 @@ function Source.Lines(map, cx, cy, size, detail, merge)
     end
     GN.Slice()
   end
-  chains(b.edges, out.edges)
-  chains(b.contours, out.contours, out.index)
-  chains(b.streets, out.streets, out.sindex)
+  if not want or want.walls then chains(b.edges, out.edges) end
+  if not want or want.contours then chains(Atlas.Levels(b, "contours"), out.contours, out.index) end
+  if not want or want.streets then chains(Atlas.Levels(b, "streets"), out.streets, out.sindex) end
   return out
 end
 
@@ -318,11 +321,10 @@ end
 function Source.Active()
   local choice = Source.Choice()
   if choice == "off" then return nil end
-  local list = Source.Available()
   if choice ~= "auto" then
-    for _, p in ipairs(list) do if p.id == choice then return p end end
+    for _, p in ipairs(Source.PROVIDERS) do if p.id == choice and p.get() then return p end end
   end
-  return list[1]
+  for _, p in ipairs(Source.PROVIDERS) do if p.get() then return p end end
 end
 
 function Source.ActiveLabel()

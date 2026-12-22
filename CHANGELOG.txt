@@ -10,6 +10,10 @@ Unreleased
 - Lighter defaults: smaller radar, light detail, wall merging on, contour lines, other floors and the vision cone off.
 - The former Performance preset is now Default. A Balanced preset keeps a fuller look.
 - The line budget is spent on the ground nearest you first.
+- Layers that are off are no longer read or laid out, so the map appears sooner.
+- A new route stops being placed at every redraw once the part in view is drawn. Long routes cost much less.
+- Taking, dropping or handing in a quest no longer works out the places of every other quest again.
+- Less work for each line drawn, and next to none while the radar is hidden.
 - Changing colors closes and reopens the radar so every line redraws.
 - Added color themes matching Grand Compass HUD's built-in and saved themes, and a Match Compass HUD Theme option.
 - Added a Hotkey button to the settings windows.

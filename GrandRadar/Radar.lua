@@ -9,11 +9,11 @@
 --   Player()                              -> map, x, y      the player's place; nil map: nothing to draw
 --   Hidden()                              -> true while nothing should be drawn (combat, an instance, the world map open)
 --   Facing()                              -> radians        the way the player faces
---   Lines(map, cx, cy, size, detail, merge) -> { walls, floors, edges, contours, index, streets, sindex, fill }   what is in the square of `size` yards round (cx, cy). Every
+--   Lines(map, cx, cy, size, detail, merge, want) -> { walls, floors, edges, contours, index, streets, sindex, fill }   what is in the square of `size` yards round (cx, cy). Every
 --                                          list but `fill` holds segments { x1, y1, x2, y2 } in world yards, each in one square only: the walls, the walls of other floors,
 --                                          the edge of the ground that cannot be walked, the terrain contour lines and every fifth of them, the street contour lines and
 --                                          every fifth of them. `fill` is the picture of the unwalkable ground in the square: { file = texture path, left, right, top, bottom } (the part of the texture that is the
---                                          square, as texture coordinates, north up), or nil. `detail` ("full", "balanced" or "light") says how much of the faint layers to give; the walls on the main level are always whole. `merge` (true) asks for wall pieces that lie on one line and touch or overlap to be given as one. May yield (GN.Slice)
+--                                          square, as texture coordinates, north up), or nil. `detail` ("full", "balanced" or "light") says how much of the faint layers to give; the walls on the main level are always whole. `merge` (true) asks for wall pieces that lie on one line and touch or overlap to be given as one. `want` says which layers will be drawn ({ walls, contours, fill, floors, streets = true or false }, `walls` covering the edges): the lists of the others may be left empty. May yield (GN.Slice)
 --   Routes(map)                           -> { { points = { {x, y, ...}, ... }, color = {r, g, b} }, ... }   the routes to draw
 -- How it stays cheap. The world is cut into cells of Radar.CELL yards. A background job asks the source for each cell once (nearest to where you are heading
 -- first, so cells are ready before they come into view) and lays it out on frames of its own, one for each layer, as thin rotated rectangles (the fill as one picture, soft at its edges, on
@@ -146,7 +146,7 @@ function Radar.Get(name)
   local spec = Radar.NUMBERS[name]
   if not spec then return nil end
   local v = opts()[spec[1]]
-  if type(v) == "number" and GN.Finite(v) and v >= spec[2] and v <= spec[3] then return v end
+  if type(v) == "number" and v >= spec[2] and v <= spec[3] then return v end -- (the range leaves out nan and infinity)
   return spec[4]
 end
 -- The name of the number setting a word stands for, whatever its case (the command line is lower case: routesize for routeSize); nil when there is none.
@@ -388,6 +388,10 @@ local leads = {}                     -- what the first legs are drawn from: { x,
 local hideTargets                   -- takes the X marks down (defined with them)
 local leadHost                      -- the frame the first legs hang from
 local routeWorld                     -- the frame the route hangs from; it slides and zooms like a world frame
+local down = false                   -- everything is hidden already (see hide), so a hidden radar has nothing to do
+local fading = false                 -- some cell may still be fading in
+local routeSerial = 0                -- counts the times the route was placed
+local leadMemo = {}                  -- what the first legs were last drawn for
 local routeSlid                      -- where it was put last (see slide)
 local unlocked = false
 local acc, routeAcc = 0, 0
@@ -424,7 +428,8 @@ local function pixel(dt)
     local ph = ok and UIParent:GetHeight()
     local fs, us = frame:GetEffectiveScale(), UIParent:GetEffectiveScale()
     if type(h) == "number" and h > 0 and type(ph) == "number" and ph > 0 and type(fs) == "number" and fs > 0 and type(us) == "number" then
-      pixelSize = ph / h * (us / fs)
+      local size = ph / h * (us / fs)
+      if GN.Finite(size) and size > 0 then pixelSize = size end
     end
   end
   return pixelSize
@@ -483,13 +488,15 @@ local function trim(pool, n)
   pool.n = min(pool.n, n)
 end
 -- A segment from (x0, y0) to (x1, y1) as a thin rectangle `px` pixels wide turned to lie along it, in pixels from the pool's anchor; `ext` pixels longer at each end.
+-- `u` is the size of a screen pixel from pixel(), or nil. Runs for every line drawn: the snapping of Radar.Snap is written out, and the check of the length leaves out numbers that are not real ones.
 local function segment(pool, x0, y0, x1, y1, px, u, ext)
   if pool.n >= pool.max then return end
-  local ax, ay, bx, by = Radar.Snap(x0, u), Radar.Snap(y0, u), Radar.Snap(x1, u), Radar.Snap(y1, u)
+  local ax, ay, bx, by = x0, y0, x1, y1
+  if u then ax, ay, bx, by = floor(x0 / u + 0.5) * u, floor(y0 / u + 0.5) * u, floor(x1 / u + 0.5) * u, floor(y1 / u + 0.5) * u end
   local dx, dy = bx - ax, by - ay
   local len = sqrt(dx * dx + dy * dy)
   local unit = u or 1
-  if len < unit * 0.5 then return end
+  if not (len >= unit * 0.5 and len < 1e7) then return end
   local t = texture(pool)
   t:SetRotation(atan2(dy, dx))
   t:SetSize(len + (ext or 0) * 2 * unit, px * unit)
@@ -644,20 +651,32 @@ local function anchorCell(cell)
   cell.field:SetPoint("CENTER", world, "CENTER", cell.bx, cell.by)
 end
 
--- The key the cells are valid for: what they were laid out with (not the zoom: a zoom scales the cells).
+-- The key the cells are valid for: what they were laid out with (not the zoom: a zoom scales the cells). Asked for at every redraw, so the text is only made again when one of
+-- the saved settings it is made of (KEY_OPTS) is another.
+local KEY_OPTS = { "radarSize", "radarWalls", "radarContours", "radarFill", "radarFloors", "radarStreets", "radarWallWidth", "radarLineWidth", "radarBudget", "radarDetail", "radarMerge" }
+local keyFrom, keyText = {}, nil
 function Radar.Key()
-  return Radar.Size() .. "|" .. (Radar.Walls() > 0 and "w" or "-") .. (Radar.Contours() > 0 and "c" or "-") .. (Radar.Fill() > 0 and "f" or "-")
+  local o, same = opts(), keyText ~= nil
+  for i = 1, #KEY_OPTS do
+    local v = o[KEY_OPTS[i]]
+    if v ~= keyFrom[i] then keyFrom[i], same = v, false end
+  end
+  if same then return keyText end
+  keyText = Radar.Size() .. "|" .. (Radar.Walls() > 0 and "w" or "-") .. (Radar.Contours() > 0 and "c" or "-") .. (Radar.Fill() > 0 and "f" or "-")
     .. (Radar.Floors() > 0 and "o" or "-") .. (Radar.Streets() > 0 and "s" or "-") .. "|" .. Radar.WallWidth() .. "|" .. Radar.LineWidth() .. "|" .. Radar.Budget() .. "|" .. Radar.Detail():sub(1, 1) .. (Radar.MergeOn() and "m" or "-")
+  return keyText
 end
 
 -- Lays the segments of a list out in a pool, in pixels from the cell's middle; with `keep` after what the pool holds already. Yields through GN.Slice.
 local function lay(pool, list, cx, cy, scale, px, u, keep)
   if not keep then pool.n = 0 end
-  for i, e in ipairs(list) do
-    local ax, ay = Radar.Project(e[1] - cx, e[2] - cy, scale)
-    local bx, by = Radar.Project(e[3] - cx, e[4] - cy, scale)
-    if ax and bx then segment(pool, ax, ay, bx, by, px, u, Radar.WALL_EXTEND) end
-    if i % Radar.PLACE_EVERY == 0 then GN.Slice() end
+  local ext, every = Radar.WALL_EXTEND, Radar.PLACE_EVERY
+  for i = 1, #list do
+    if pool.n >= pool.max then return end
+    local e = list[i]
+    -- Radar.Project written out: the numbers come from the atlas, not from the client
+    segment(pool, -(e[2] - cy) * scale, (e[1] - cx) * scale, -(e[4] - cy) * scale, (e[3] - cx) * scale, px, u, ext)
+    if i % every == 0 then GN.Slice() end
   end
 end
 
@@ -834,7 +853,7 @@ local function buildCell(src, cell, map)
   local C, scale, u = Radar.CELL, state.scale, pixel()
   local cx, cy = cell.cx, cell.cy
   local want = { walls = Radar.Walls() > 0, contours = Radar.Contours() > 0, fill = Radar.Fill() > 0, floors = Radar.Floors() > 0, streets = Radar.Streets() > 0 }
-  local lines = (want.walls or want.contours or want.fill or want.floors or want.streets) and src.Lines(map, cx, cy, C, Radar.Detail(), Radar.MergeOn()) or {}
+  local lines = (want.walls or want.contours or want.fill or want.floors or want.streets) and src.Lines(map, cx, cy, C, Radar.Detail(), Radar.MergeOn(), want) or {}
   if type(lines) ~= "table" then lines = {} end
   local none = {}
   local ww, lw = Radar.WallWidth(), Radar.LineWidth()
@@ -894,7 +913,7 @@ local function cull()
   end
 end
 
--- Puts a world frame where the player's position puts it and scales it to the zoom now; `memo` is what it was last given. Returns the new memo.
+-- Puts a world frame where the player's position puts it and scales it to the zoom now; `memo` is what it was last given (changed in place). Returns the memo.
 local function slide(w, st, memo, wx, wy, u)
   local px, py = Radar.Project(st.ox - wx, st.oy - wy, st.scale)
   if not px then return memo end
@@ -905,7 +924,9 @@ local function slide(w, st, memo, wx, wy, u)
   w:SetScale(r)
   w:ClearAllPoints()
   w:SetPoint("CENTER", frame, "CENTER", px, py)
-  return { px, py, r }
+  memo = memo or {}
+  memo[1], memo[2], memo[3] = px, py, r
+  return memo
 end
 
 -- Job: lays out the wanted cells that are not ready, radiating outward from the player (nearest first), until none is left.
@@ -934,6 +955,7 @@ local function runCells(src, map)
       anchorCell(cell)
       local under = old and old.cells[pick.key]
       cell.ready, cell.fade = true, under and 1 or 0 -- a cell that replaces one already shown appears whole; one on new ground fades in
+      fading = true
       cell.field:SetAlpha(cell.fade)
       setLayerAlphas(cell)
       cell.field:SetShown(seen(cell, Radar.CullOn() and cullReach() or nil))
@@ -978,6 +1000,7 @@ local function endSwap(keep)
     world:Hide()
     for _, cell in pairs(gone.cells) do if cell.ready then cell.field:Show() end end
     cells, world, state, slid = gone.cells, gone.world, gone.state, gone.slid
+    fading = true
     wanted, wantedSet, wantedAt, pending = {}, {}, nil, nil
   end
   old = nil
@@ -1053,6 +1076,7 @@ end
 -- them has settled: see the loop). Called whenever a setting changes.
 function Radar.ApplyLive()
   if not frame then return end
+  down = false -- parts may be shown below: the loop hides them again when the radar is hidden
   local want = Radar.On() or unlocked
   if want and leaving then finishLeave() end -- switched on again in the middle of the shatter
   if not want and visible and not leaving then startLeave() end -- before the frame is hidden: the shatter is played on it
@@ -1092,6 +1116,7 @@ function Radar.ApplyLive()
     routeAt = nil
     reset("the radar is off")
   end
+  down = false -- (ending a shatter above sets it)
 end
 -- The radar's frame, for the tests.
 function Radar.Frame() return frame end
@@ -1366,7 +1391,8 @@ end
 -- Places the routes the source gives on the route frame, in pixels from the player's place at (wx, wy) now, cut to the square with a margin for the walking
 -- until the next time, and only as far from you as the route has grown (`growR`: a new route grows outward from you). The frame slides with the map, so the
 -- routes stay on the ground between two calls. The first leg of a route that starts at you (from its first point to its second) is left out and kept in
--- `leads`, drawn from your live place.
+-- `leads`, drawn from your live place. The growing ends when it has passed everything inside the square: the rest of a long route cannot be seen, and placing it at every redraw
+-- until its far end was reached cost the most of all the radar does. From then on the route is drawn whole (`growR` is endless) until its goal changes.
 local function paintRoute(src, map, wx, wy)
   routePool.n, routeBeads.n, leadsN = 0, 0, 0
   local routes = src.Routes(map) or {}
@@ -1375,31 +1401,37 @@ local function paintRoute(src, map, wx, wy)
   local scale, u, look = Radar.Scale(), pixel(), lookName()
   local half = Radar.Size() / 2 + 20 + Radar.ROUTE_YARDS * scale
   routeSt.ox, routeSt.oy, routeSt.scale = wx, wy, scale
-  local longest = 0
+  local reach = 0 -- yards from you, along the routes, to the end of the last stretch inside the square
+  local solid = look == "solid"
+  routeSerial = routeSerial + 1
   for _, route in ipairs(routes) do
     local pts = route.points
     if type(pts) == "table" and #pts >= 2 and GN.GoodXY(pts[1].x, pts[1].y) then
       local color = routeColor(route)
       routePool.want, routeBeads.want = color, color
       local cum, phase = sqrt((pts[1].x - wx) ^ 2 + (pts[1].y - wy) ^ 2), 0 -- yards along the route from you to the start of the stretch
+      local a = pts[1]
+      local ax, ay = -(a.y - wy) * scale, (a.x - wx) * scale -- Radar.Project written out: every point is checked once, below
       for i = 1, #pts - 1 do
-        local a, b = pts[i], pts[i + 1]
-        if not (GN.GoodXY(a.x, a.y) and GN.GoodXY(b.x, b.y)) then break end
-        local yards = sqrt((b.x - a.x) ^ 2 + (b.y - a.y) ^ 2)
+        local b = pts[i + 1]
+        if not GN.GoodXY(b.x, b.y) then break end
+        local ex, ey = b.x - a.x, b.y - a.y
+        local yards = sqrt(ex * ex + ey * ey)
+        local bx, by = -(b.y - wy) * scale, (b.x - wx) * scale
         if not (a.kind == "drop" and b.kind == "land") then
           if i == 1 and leadsN < Radar.MAX_LEAD and (a.x - wx) ^ 2 + (a.y - wy) ^ 2 < Radar.LEAD_YARDS ^ 2 then
             leadsN = leadsN + 1
             local lead = leads[leadsN] or {}
             leads[leadsN] = lead
             lead.x, lead.y, lead.color = b.x, b.y, color
+            reach = max(reach, cum + min(yards, half * 1.42 / scale))
           else
-            local ax, ay = Radar.Project(a.x - wx, a.y - wy, scale)
-            local bx, by = Radar.Project(b.x - wx, b.y - wy, scale)
-            if ax and bx then
-              local t0, t1 = clip(ax, ay, bx, by, half)
+            local t0, t1 = clip(ax, ay, bx, by, half)
+            if t0 or not solid then
               local len = sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
               if t0 then
                 phase = stretch(look, routePool, routeBeads, ax, ay, bx, by, t0 * len, min(t1 * len, (growR - cum) * scale), phase, u)
+                reach = max(reach, cum + t1 * yards)
               else
                 phase = (phase + len) % (Radar.BEAD_PIXELS * 4) -- (dots keep their place on the ground whether the stretch is seen or not)
               end
@@ -1407,22 +1439,28 @@ local function paintRoute(src, map, wx, wy)
           end
         end
         cum = cum + yards
+        a, ax, ay = b, bx, by
       end
-      longest = max(longest, cum)
     end
   end
-  routeGrowing = growR < longest
+  routeGrowing = growR < reach
+  if not routeGrowing then growR = math.huge end
   collectTargets(routes, wx, wy, scale, half)
   trim(routePool, routePool.n)
   trim(routeBeads, routeBeads.n)
 end
 -- Draws the first legs from the player's live place (wx, wy) to where each route's second point is: a few segments or dots, every frame. A dotted or dashed leg
--- is measured from its far end, so it stays on the ground as you walk along it.
+-- is measured from its far end, so it stays on the ground as you walk along it. Nothing is done while everything they are drawn from is as it was.
 local function paintLeads(wx, wy, panned)
+  local m = leadMemo
+  local zoom, size, rs, one, name = Radar.Scale(), Radar.Size(), Radar.RouteSize(), pixel(), lookName()
+  if m.serial == routeSerial and m.x == wx and m.y == wy and m.panned == panned and m.grow == growR and m.zoom == zoom and m.size == size and m.rs == rs and m.u == one
+    and m.look == name and m.stamp == Radar.colorStamp then return end
+  m.serial, m.x, m.y, m.panned, m.grow, m.zoom, m.size, m.rs, m.u, m.look, m.stamp = routeSerial, wx, wy, panned, growR, zoom, size, rs, one, name, Radar.colorStamp
   leadPool.n, leadBeads.n = 0, 0
   if panned then trim(leadPool, 0); trim(leadBeads, 0) return end -- the first legs start at you, who are not in the middle of a dragged view
-  local scale, u, look = Radar.Scale(), pixel(), lookName()
-  local half = Radar.Size() / 2 + 20
+  local scale, u, look = zoom, one, name
+  local half = size / 2 + 20
   for i = 1, leadsN do
     local lead = leads[i]
     local bx, by = Radar.Project(lead.x - wx, lead.y - wy, scale)
@@ -1443,6 +1481,8 @@ end
 
 -- The frame loop --------------------------------------------------------------------------------------------------------------------
 hide = function()
+  if down then return end
+  down = true
   frame.arrow:Hide()
   frame.arrowRim:Hide()
   frame.cone:Hide()
@@ -1469,8 +1509,9 @@ local function traceStatus(step)
 end
 local function update(dt)
   acc, routeAcc = acc + dt, routeAcc + dt
+  if acc < Radar.UPDATE_STEP then return end
   local strained = GN.Strained() -- a game that stutters or runs under 30 fps is given less to do: fewer redraws, and the route is not placed again just because time passed
-  if acc < (strained and Radar.STRAIN_STEP or Radar.UPDATE_STEP) then return end
+  if strained and acc < Radar.STRAIN_STEP then return end
   local step = acc
   acc = 0
   beat.at, beat.n, beat.exit = GetTime(), beat.n + 1, "drawing"
@@ -1495,7 +1536,6 @@ local function update(dt)
       if #recFrames > Radar.RECORD_SECONDS / Radar.RECORD_EVERY then table.remove(recFrames, 1) end
     end
   end
-  local map, wx, wy = src.Player()
   if src.Hidden() then
     beat.exit = "hidden by the source"
     lost = 0
@@ -1503,6 +1543,7 @@ local function update(dt)
     if not leaving then hide() end
     return
   end
+  local map, wx, wy = src.Player()
   if not map or not GN.GoodXY(wx, wy) then
     -- the client loses the position for a moment at a zone border; keep what is drawn for LOST_SECONDS, then let it go
     lost = lost + step
@@ -1514,6 +1555,7 @@ local function update(dt)
     return
   end
   lost = 0
+  down = false
   if not visible then growR, routeKey = 0, nil end -- shown again: the route grows out from you again
   visible = true
   if not frame:IsShown() then frame:Show(); Radar.Note("the frame was hidden while the radar was meant to show: shown again") end
@@ -1632,10 +1674,14 @@ local function update(dt)
   cull()
   if old then old.slid = slide(old.world, old.state, old.slid, ex, ey, u) end
   -- finished cells fade in
-  for _, cell in pairs(cells) do
-    if cell.ready and cell.fade < 1 then
-      cell.fade = min(1, cell.fade + step / Radar.FADE_IN)
-      cell.field:SetAlpha(cell.fade)
+  if fading then
+    fading = false
+    for _, cell in pairs(cells) do
+      if cell.ready and cell.fade < 1 then
+        cell.fade = min(1, cell.fade + step / Radar.FADE_IN)
+        cell.field:SetAlpha(cell.fade)
+        if cell.fade < 1 then fading = true end
+      end
     end
   end
   if routeGrowing then growR = growR + Radar.GROW_YARDS * step end

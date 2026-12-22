@@ -25,7 +25,8 @@ GR.clock = clock
 
 -- Safe number & secret-value checks (WoW 1.60.2 / 12.1.7 parity).
 local function isSecret(v)
-  local fn = GR.Global("issecretvalue")
+  local fn = GR.fakes.issecretvalue -- GR.Global written out: this runs for every number checked
+  if fn == nil then fn = issecretvalue end
   if type(fn) ~= "function" then return false end
   local ok, res = pcall(fn, v)
   return ok and res == true
