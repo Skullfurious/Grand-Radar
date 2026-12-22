@@ -15,5 +15,3 @@ ignore:
   - CLAUDE.md
   - CHANGELOG.txt
   - RELEASE_NOTES.md
-  - GrandRadar_OVERVIEW.md
-  - GrandRadar_HANDOVER.md

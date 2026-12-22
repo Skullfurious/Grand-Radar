@@ -1,6 +1,33 @@
 # CLAUDE.md: Grand Radar
 
-Guide for anyone changing this repository. Read this first. Companion overview and handover notes live in `GrandRadar_OVERVIEW.md` and `GrandRadar_HANDOVER.md`.
+The one guide for this repository: rules, layout, release steps and open work. Read it first.
+
+## Where you are, and where builds go
+
+| What | Where |
+|---|---|
+| Source (edit and commit here) | This folder: `GrandRadar/` (main addon) and `GrandRadar_Data_EK/`, `_KA/`, `_ZI/` |
+| Deploy script | `..\deploy.ps1`, one folder above this one. It is not part of this repository |
+| Game folder (build output) | The `-AddOns` default inside `..\deploy.ps1` |
+| Zip builds | Written next to `..\deploy.ps1` |
+
+Do not read, write or run git in the game's `Interface\AddOns` folder; deploying with the script is the only contact with it. It holds deployed copies, which the next deploy overwrites. `Interface\AddOns\...` paths inside Lua and TOC files are the game client's runtime paths; keep them.
+
+Run from this folder, in PowerShell, when the user asks for a deploy or an in-game test:
+
+```powershell
+# -ExecutionPolicy Bypass: lets this unsigned script run, for this one process only
+# -File: the script to run; what follows goes to the script
+# -DryRun: list what would be copied and removed, and change nothing
+powershell -ExecutionPolicy Bypass -File ..\deploy.ps1 GrandRadar -DryRun
+# no switch: copy into the game, then write a timestamped zip
+powershell -ExecutionPolicy Bypass -File ..\deploy.ps1 GrandRadar
+```
+
+- `-Clean` deletes this addon's game folders and copies everything fresh, discarding edits made there. Use it only when the user asks.
+- `-ZipOnly` packages without touching the game folder. `-NoZip` deploys without packaging.
+- If the script reports newer files in the game folder, stop and show the user. `-Force` overwrites them.
+- A Lua change needs `/reload`. A new file or a TOC change needs a full client restart.
 
 ## What this project is
 
@@ -43,19 +70,46 @@ Single author (`skullfurious`). Aimed at a polished public release.
 4. Confirm `GrandRadarDB.presets` survives reset and update paths.
 5. Push, tag (`vX.Y.Z`) and let `.github/workflows/release.yml` build the addon-manager zip and `release.json` only when the user asks.
 
-## Deploying to the game
 
-Edit and commit here, in the development folder. The copy inside the game's `Interface\AddOns` folder is build output; never edit it. `..\deploy.ps1` is the only way files get there. Run it when the user asks for a deploy or an in-game test.
+## Reference
 
-```powershell
-# -ExecutionPolicy Bypass lets this unsigned script run, for this one process only.
-# -File names the script; what follows it goes to the script.
-# -DryRun lists what would be copied and removed, and changes nothing.
-powershell -ExecutionPolicy Bypass -File ..\deploy.ps1 GrandRadar -DryRun
-# Without a switch: deploy, then write a timestamped zip next to the script.
-powershell -ExecutionPolicy Bypass -File ..\deploy.ps1 GrandRadar
-```
+- Slash commands: `/gradar` and `/gr`. `/gradar help` lists them; `/gradar install` reruns the setup tour.
+- Key bindings: `GRANDRADAR_TOGGLE` (`` ` `` by default when free; tap toggles, hold + wheel zooms, hold + left-drag pans), `GRANDRADAR_ZOOMIN`, `GRANDRADAR_ZOOMOUT`.
+- Saved variables: `GrandRadarDB` (`opts`, `presets`, `radarDiag`, `migrated`). `radar*` keys are imported once from `GrandNavigatorDB.opts`.
+- Built-in presets: Default, Balanced, Minimal, High Contrast, City Detail.
+- Route providers, through their public APIs: Grand Navigator, Shortest Path Forever, PathLab, Polestar. All optional.
 
-- `-ZipOnly` packages without touching the game folder; `-NoZip` deploys without packaging.
-- If the script reports files that are newer in the game folder, stop and show the user. `-Force` overwrites them.
-- After a deploy, a Lua change needs `/reload`; a new file or a TOC change needs a full client restart.
+## File layout
+
+Load order is `GrandRadar/GrandRadar.toc`, plus `Bindings.xml` and `media/`.
+
+| File | Role |
+|---|---|
+| `Core.lua` | Saved variables, secret-value guards, `GR.Global` / `GR.fakes`, player position, frame-budget scheduler, events, diagnostics popup |
+| `Atlas.lua`, `AtlasRegions.lua` | Format 5 tile decoder and caches, data addon loader; generated tile index |
+| `QuestieBridge.lua`, `Places.lua` | Quest givers, turn-ins, objectives and services read from `LibQuestieDB` |
+| `Radar.lua` | Overlay renderer; gets its data through `Radar.SetSource` |
+| `RadarSource.lua` | Atlas geometry, wall merging, detail levels, route providers |
+| `RadarMarks.lua` | Icons, labels, destination beacon |
+| `Themes.lua` | Color themes, including Grand Compass HUD's |
+| `Keys.lua`, `Settings.lua`, `Install.lua`, `Commands.lua` | Bindings, options page and popout, setup tour, slash commands |
+
+## Packaging
+
+A pushed tag runs `.github/workflows/release.yml` (BigWigs packager). `.pkgmeta` `move-folders` turns the four folders into siblings in the zip, and `ignore` drops the repository documents. The release body is `RELEASE_NOTES.md`; the full history is `CHANGELOG.txt`. CurseForge upload needs `## X-Curse-Project-ID` in `GrandRadar.toc` and the `CF_API_TOKEN` Actions secret.
+
+## Testing
+
+Offline: syntax-check the Lua, check every TOC entry exists, and run the maintainer's local smoke test if available. Drawing, clicks, key bindings and live client behavior are verified only in game, by the author. Say what was and was not verified.
+
+## Status and open work (2026-12-21)
+
+- Released: `v1.0.0`. TOC files and `GR.version` read 1.0.0.
+- On `main`, unreleased, to test in game: setup tour, route provider choice, lighter defaults, Compass HUD themes, hotkey button, per-character backtick binding, popout staying open with the settings window closed. Next release would be 1.0.1.
+- Verify that the `v1.0.0` release workflow produced a working zip.
+- Create the CurseForge page.
+- No localization layer yet.
+
+## Working with the author
+
+Be direct, with no flattery. Explain why each step of multi-step work is taken and what command flags do. Group questions as a bulleted list at the end. When the author is away, do the work that needs no input, say which reading of the request was taken and list what to check.
