@@ -4,3 +4,5 @@ RELEASE_NOTES.md export-ignore
 .pkgmeta export-ignore
 .gitattributes export-ignore
 .gitignore export-ignore
+full-deploy.ps1 export-ignore
+full-deploy.cmd export-ignore

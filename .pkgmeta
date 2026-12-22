@@ -11,6 +11,8 @@ move-folders:
   GrandRadar/GrandRadar: GrandRadar
 
 ignore:
+  - full-deploy.ps1
+  - full-deploy.cmd
   - README.md
   - CLAUDE.md
   - CHANGELOG.txt

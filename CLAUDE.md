@@ -35,6 +35,10 @@ Grand Radar is a standalone, see-through vector overlay map addon for World of W
 
 Single author (`skullfurious`). Aimed at a polished public release.
 
+## Full deploy
+
+`full-deploy.ps1` (double-click `full-deploy.cmd`) pushes `main` when everything is committed, deploys into the game, writes a new zip beside `..\deploy.ps1` and deletes this addon's older zips there. It takes `-DryRun` and `-Clean`. Because it pushes, run it only when the user asks for a full deploy.
+
 ## Fixed rules
 
 1. **Saved user presets are lossless between updates.** Never delete, rename, reorder or rewrite `GrandRadarDB.presets` in any update, migration or reset path. Only the user's explicit Delete action removes a saved preset.
