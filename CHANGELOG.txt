@@ -1,6 +1,10 @@
 Grand Radar changelog
 
 Unreleased
+- Default is now the theme used until another is picked. The Radar colors moved to the end of the list.
+- Added Match Grand Compass as the first theme list entry when Compass HUD is loaded.
+- Setup tour: the preview page moves to the left so the radar shows, and every preset or theme change reopens the radar.
+- Fixed stretched arrow buttons and the picked color square being covered in the setup tour.
 - Added a setup tour on first run, also opened with /gradar install.
 - Added a route provider choice (Grand Navigator, Shortest Path Forever, PathLab, Polestar) with a warning when more than one is present.
 - Lighter defaults: smaller radar, light detail, wall merging on, contour lines, other floors and the vision cone off.

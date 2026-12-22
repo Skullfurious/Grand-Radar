@@ -19,6 +19,7 @@ local pages, dots = {}, {}
 local pageT = 1
 local told = false
 local wasRadarOn = nil
+local docked = false -- the window is at the left edge, clear of the radar preview
 
 local function Text(parent, str, x, y, w, color, template)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
@@ -83,18 +84,20 @@ local function BuildLook(p)
   local pName = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   pName:SetPoint("CENTER", pEdge, "CENTER", 0, 0); pName:SetTextColor(1, 1, 1)
 
+  -- Closes and reopens the radar so it is rebuilt with the new choice.
+  local function Rebuild() Radar.Bounce() end
+
   local function StepPreset(dir)
     local list = S.BUILTIN_ORDER
     local match, idx = S.MatchPreset(), 0
     for i, n in ipairs(list) do if n == match then idx = i; break end end
     if idx == 0 then idx = (dir > 0) and 0 or 1 end
     S.ApplyPreset(list[(idx - 1 + dir) % #list + 1])
+    Rebuild()
   end
 
-  local pLeft = UI.Button(p, "<", (W - pBoxW) / 2 - 44 - 6, -96, 44, function() StepPreset(-1); if p.Refresh then p.Refresh() end end)
-  pLeft:SetHeight(34)
-  local pRight = UI.Button(p, ">", (W + pBoxW) / 2 + 6, -96, 44, function() StepPreset(1); if p.Refresh then p.Refresh() end end)
-  pRight:SetHeight(34)
+  local pLeft = UI.Button(p, "<", (W - pBoxW) / 2 - 28 - 6, -101, 28, function() StepPreset(-1); if p.Refresh then p.Refresh() end end)
+  local pRight = UI.Button(p, ">", (W + pBoxW) / 2 + 6, -101, 28, function() StepPreset(1); if p.Refresh then p.Refresh() end end)
 
   -- Theme row
   Text(p, "Color Theme", 24, -148, 300, GOLD, "GameFontNormal")
@@ -114,56 +117,51 @@ local function BuildLook(p)
   local function Update()
     themeList = GR.Themes.AllNames()
     pName:SetText(S.MatchPreset() or "Custom")
-    local matching = GR.Themes.Matching() and GR.Themes.HudLoaded()
-    local sel = GR.Themes.Selected()
+    local sel = GR.Themes.Current()
     local idx = 1
     for i, n in ipairs(themeList) do if n == sel then idx = i; break end end
-    if matching then
-      tName:SetText("Compass HUD")
-      tCount:SetText("Following Grand Compass HUD")
-    else
-      tName:SetText((sel:gsub("^hud:", "")))
-      tCount:SetText(format("%d of %d", idx, #themeList))
-    end
+    tName:SetText(GR.Themes.Label(sel))
+    tCount:SetText(format("%d of %d", idx, #themeList))
+    if p.matchChk then p.matchChk:SetChecked(GR.Themes.Matching()) end
     for i, sw in ipairs(swatches) do
-      local on = (i == idx) and not matching
+      local on = i == idx
       sw.edge:SetVertexColor(on and GOLD[1] or 0.25, on and GOLD[2] or 0.25, on and GOLD[3] or 0.25, 1)
       sw:SetSize(on and 18 or 14, on and 18 or 14)
+      sw:SetFrameLevel(p:GetFrameLevel() + (on and 3 or 1)) -- the picked square covers its neighbours
     end
   end
   p.Refresh = Update
 
   local function StepTheme(dir)
     themeList = GR.Themes.AllNames()
-    local sel, idx = GR.Themes.Selected(), 1
+    local sel, idx = GR.Themes.Current(), 1
     for i, n in ipairs(themeList) do if n == sel then idx = i; break end end
     GR.Themes.Select(themeList[(idx - 1 + dir) % #themeList + 1])
+    Rebuild()
     Update()
   end
 
-  local tLeft = UI.Button(p, "<", (W - tBoxW) / 2 - 44 - 6, -168, 44, function() StepTheme(-1) end)
-  tLeft:SetHeight(54)
-  local tRight = UI.Button(p, ">", (W + tBoxW) / 2 + 6, -168, 44, function() StepTheme(1) end)
-  tRight:SetHeight(54)
+  local tLeft = UI.Button(p, "<", (W - tBoxW) / 2 - 28 - 6, -183, 28, function() StepTheme(-1) end)
+  local tRight = UI.Button(p, ">", (W + tBoxW) / 2 + 6, -183, 28, function() StepTheme(1) end)
 
-  -- Swatches for Radar + built-in themes (up to 25)
-  local maxSw = math.min(#themeList, 25)
+  -- One square per theme list entry, as many as fit
+  local maxSw = math.min(#themeList, 28)
   local stepX = 18
   local totalW = maxSw * stepX
   for i = 1, maxSw do
     local n = themeList[i]
     local sw = CreateFrame("Button", nil, p)
-    sw:SetSize(14, 14); sw:SetPoint("TOPLEFT", (W - totalW) / 2 + (i - 1) * stepX, -238)
+    sw:SetSize(14, 14); sw:SetPoint("CENTER", p, "TOPLEFT", (W - totalW) / 2 + (i - 1) * stepX + 7, -245)
     sw.edge = sw:CreateTexture(nil, "BACKGROUND"); sw.edge:SetPoint("TOPLEFT", -2, 2); sw.edge:SetPoint("BOTTOMRIGHT", 2, -2)
     sw.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
     local fill = sw:CreateTexture(nil, "ARTWORK"); fill:SetAllPoints(); fill:SetTexture("Interface\\Buttons\\WHITE8X8")
     local pal = GR.Themes.PaletteFor(n)
     local c = pal and pal.accent or { 0.55, 0.82, 0.95 }
     fill:SetVertexColor(c[1], c[2], c[3], 1)
-    sw:SetScript("OnClick", function() GR.Themes.Select(n); Update() end)
+    sw:SetScript("OnClick", function() GR.Themes.Select(n); Rebuild(); Update() end)
     sw:SetScript("OnEnter", function(self)
       if not GameTooltip then return end
-      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText((n:gsub("^hud:", "")), 1, 1, 1); GameTooltip:Show()
+      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(GR.Themes.Label(n), 1, 1, 1); GameTooltip:Show()
     end)
     sw:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     swatches[i] = sw
@@ -171,14 +169,14 @@ local function BuildLook(p)
 
   local matchChk = UI.Check(p, "Match Grand Compass HUD Theme", (W - 260) / 2, -280,
     function() return GR.Themes.Matching() end,
-    function(v) GR.Themes.SetMatch(v); Update() end)
+    function(v) GR.Themes.SetMatch(v); Rebuild(); Update() end)
+  p.matchChk = matchChk
   matchChk:SetHitRectInsets(0, -240, 0, 0)
   local hudNote = Text(p, "", 48, -310, W - 96, GREY, "GameFontHighlightSmall")
   hudNote:SetJustifyH("CENTER")
 
   p.OnOpen = function()
     if not Radar.On() then Radar.SetOn(true) end
-    matchChk:SetChecked(GR.Themes.Matching())
     hudNote:SetText(GR.Themes.HudLoaded()
       and "Grand Compass HUD is detected. Matching follows its theme and Daylight mode automatically."
       or "Grand Compass HUD is not currently loaded. Pick any built-in theme above.")
@@ -344,10 +342,25 @@ local BUILDERS = { BuildWelcome, BuildLook, BuildControls, BuildMarks, BuildRout
 -- The window ---------------------------------------------------------------------------------------------------------------------
 local backBtn, nextBtn, stepText
 
+-- Moves the window to the left edge and thins its background on the preview page; centres it elsewhere.
+-- The window is only moved when this changes, so a dragged window stays where it was put.
+local function Place(preview)
+  frame.bg:SetColorTexture(0.06, 0.06, 0.07, preview and 0.85 or 0.98)
+  if preview == docked then return end
+  docked = preview
+  frame:ClearAllPoints()
+  if preview then
+    frame:SetPoint("LEFT", UIParent, "LEFT", 16, -20)
+  else
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, -20)
+  end
+end
+
 local function Go(n)
   n = math.max(1, math.min(STEPS, n))
   if pages[cur] then pages[cur]:Hide() end
   cur = n
+  Place(n == 2)
   local p = pages[n]
   if not p then
     p = CreateFrame("Frame", nil, frame)
@@ -377,6 +390,7 @@ local function Build()
   local edge = f:CreateTexture(nil, "BACKGROUND", nil, -1)
   edge:SetPoint("TOPLEFT", -1, 1); edge:SetPoint("BOTTOMRIGHT", 1, -1); edge:SetColorTexture(unpack(UI.BORDER))
   local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.06, 0.07, 0.98)
+  f.bg = bg
   if UISpecialFrames then table.insert(UISpecialFrames, "GRInstall") end
 
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -424,6 +438,7 @@ function I.Start()
   wasRadarOn = Radar.On()
   frame:ClearAllPoints()
   frame:SetPoint("CENTER", UIParent, "CENTER", 0, -20)
+  docked = false
   frame.openT = 0; frame:SetAlpha(0)
   frame:Show()
   Go(1)

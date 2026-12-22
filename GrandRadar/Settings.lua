@@ -601,16 +601,14 @@ local function buildBody(panel, isFloat)
   Label(panel, "Theme", 242, -45, "GameFontNormal")
   local themeBtn, themePopup = ListDropdown(panel, 316, -40, 150,
     function()
-      if GR.Themes.Matching() and GR.Themes.HudLoaded() then return "Compass HUD" end
-      return (GR.Themes.Selected():gsub("^hud:", ""))
+      return GR.Themes.Label(GR.Themes.Current())
     end,
     function()
-      local now = not (GR.Themes.Matching() and GR.Themes.HudLoaded()) and GR.Themes.Selected()
+      local now = GR.Themes.Current()
       local items = {}
-      local function add(text, value) items[#items + 1] = { text = text, value = value, selected = value == now } end
-      add(GR.Themes.ORIGINAL, GR.Themes.ORIGINAL)
-      for _, n in ipairs(GR.Themes.BUILTIN_ORDER) do add(n, n) end
-      for _, n in ipairs(GR.Themes.HudSaved()) do add(n .. " (saved)", "hud:" .. n) end
+      for _, n in ipairs(GR.Themes.AllNames()) do
+        items[#items + 1] = { text = GR.Themes.Label(n), value = n, selected = n == now }
+      end
       return items
     end,
     function(name) GR.Themes.Select(name) end,
@@ -619,7 +617,7 @@ local function buildBody(panel, isFloat)
 
   local function StepTheme(dir)
     local all = GR.Themes.AllNames()
-    local cur = GR.Themes.Selected()
+    local cur = GR.Themes.Current()
     local idx = 1
     for i, n in ipairs(all) do if n == cur then idx = i; break end end
     GR.Themes.Select(all[(idx - 1 + dir) % #all + 1])

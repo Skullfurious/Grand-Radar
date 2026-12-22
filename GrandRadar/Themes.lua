@@ -6,7 +6,9 @@ local Radar = GR.Radar
 local T = {}
 GR.Themes = T
 
-T.ORIGINAL = "Radar" -- the radar's own colours, used until another theme is picked
+T.DEFAULT = "Default" -- the faction theme, used until another theme is picked
+T.ORIGINAL = "Radar" -- the radar's own colours
+T.MATCH = "match" -- list entry that follows Compass HUD
 
 -- A color from a six-digit hex string.
 local function hex(h) return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 } end
@@ -103,12 +105,26 @@ function T.HudSaved()
 end
 
 -- The picked theme's name.
-function T.Selected() return opts().radarTheme or T.ORIGINAL end
+function T.Selected() return opts().radarTheme or T.DEFAULT end
 function T.Matching() return opts().radarThemeMatch == true end
+
+-- The list entry in effect: T.MATCH while following a loaded Compass HUD, else the picked theme.
+function T.Current()
+  if T.Matching() and hudDB() then return T.MATCH end
+  return T.Selected()
+end
+
+-- The name shown for a list entry.
+function T.Label(name)
+  if name == T.MATCH then return "Match Grand Compass" end
+  local saved = name:match("^hud:(.*)$")
+  return saved and (saved .. " (saved)") or name
+end
 
 -- The palette for a theme name, or nil for the radar's own colors.
 local function paletteFor(name)
-  if name == "Default" then return factionPalette() end
+  if name == T.DEFAULT then return factionPalette() end
+  if name == T.MATCH then return fromHud(hudDB()) end
   if PALETTES[name] then return PALETTES[name] end
   local saved = type(name) == "string" and name:match("^hud:(.*)$")
   local db = saved and hudDB()
@@ -116,10 +132,13 @@ local function paletteFor(name)
 end
 T.PaletteFor = paletteFor
 
--- Ordered list of all selectable theme values (Radar original, built-ins, then Compass HUD saved themes).
+-- Ordered list of all selectable theme values: Compass HUD matching (when it is loaded), the built-ins,
+-- the radar's own colours, then Compass HUD saved themes.
 function T.AllNames()
-  local out = { T.ORIGINAL }
+  local out = {}
+  if hudDB() then out[1] = T.MATCH end
   for _, n in ipairs(T.BUILTIN_ORDER) do out[#out + 1] = n end
+  out[#out + 1] = T.ORIGINAL
   for _, n in ipairs(T.HudSaved()) do out[#out + 1] = "hud:" .. n end
   return out
 end
@@ -195,10 +214,15 @@ local function changed()
   if GR.Settings then GR.Settings.Refresh() end
 end
 
--- Picks a theme. This also turns Compass HUD matching off.
+-- Picks a list entry. T.MATCH turns Compass HUD matching on; any other theme turns it off.
 function T.Select(name)
+  if name == T.MATCH then
+    if not hudDB() then return false end
+    T.SetMatch(true)
+    return true
+  end
   if name ~= T.ORIGINAL and not paletteFor(name) then return false end
-  opts().radarTheme = name ~= T.ORIGINAL and name or nil
+  opts().radarTheme = name ~= T.DEFAULT and name or nil
   opts().radarThemeMatch = nil
   changed()
   return true
