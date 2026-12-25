@@ -13,6 +13,7 @@ Grand Radar 1.0.1 adds a setup tour, color themes and more route addons, and doe
 **Fixed**
 
 - Overall Opacity now covers the whole radar, including icons, labels, your arrow, the vision cone and the backdrop.
+- Some quest givers were missing: ones unlocked by a level-up, and several hundred that QuestieDB does not flag as quest givers.
 - The default backtick binding was set for only one character.
 - The live popout closed when the game's settings window closed.
 - Some lines kept their old color after a color change.

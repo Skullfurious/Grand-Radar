@@ -18,6 +18,8 @@ Grand Radar changelog
 - Added color themes matching Grand Compass HUD's built-in and saved themes, and a Match Compass HUD Theme option.
 - Added a Hotkey button to the settings windows.
 - Overall Opacity now covers the whole radar, including icons, labels, your arrow, the vision cone and the backdrop.
+- Fixed quest givers missing after a level-up until the next quest event.
+- Fixed several hundred quest givers that QuestieDB does not flag never showing.
 - Fixed the default backtick binding being set for only one character.
 - Fixed the live popout closing when the game's settings window closed.
 

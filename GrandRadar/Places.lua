@@ -150,7 +150,14 @@ local grid, gridMap, building       -- [cell key] = list of { e = npc entry, x, 
 local function key(cx, cy) return (cx + 600) * 2048 + (cy + 600) end
 local function cellOf(v) return floor(v / Places.CELL) end
 
--- Reads every NPC with a service or quest giver flag that is friendly to the player's faction and stands on `map`. Run inside GN.Run.
+-- Whether an NPC starts a quest. QuestieDB lacks the quest giver flag of several hundred NPCs that do (most of what Forever added), so the list of quests is asked too.
+local function startsQuests(lib, id, flags, giver)
+  if giver and holds(flags, giver) then return true end
+  local list = call(lib.Npc.questStarts, id)
+  return type(list) == "table" and #list > 0
+end
+
+-- Reads every NPC with a service or a quest to give that is friendly to the player's faction and stands on `map`. Run inside GN.Run.
 local function build(map)
   local f, why = QDB.Fit()
   if not f then return nil, why end
@@ -167,12 +174,12 @@ local function build(map)
   for i = 1, #ids do
     local id = ids[i]
     local flags = call(lib.Npc.npcFlags, id)
-    if type(flags) == "number" and flags > 0 then
+    if type(flags) == "number" then
       local kind
       for _, k in ipairs(SERVICE_ORDER) do
         if masks[k] and holds(flags, masks[k]) then kind = k break end
       end
-      local gives = giver and holds(flags, giver) or false
+      local gives = startsQuests(lib, id, flags, giver)
       if kind or gives then
         local fac = call(lib.Npc.friendlyToFaction, id)
         if not (mine and type(fac) == "string" and fac ~= "AH" and fac ~= mine) then
@@ -230,6 +237,9 @@ end
 -- event only counts when the quests in the log, or which of them are complete, differ from the last time.
 local objectiveCache = {}   -- quest id -> { state, complete, points, name, title }
 local logSig
+local seenLevel             -- the player's level the last time Near looked
+local recheckAt             -- when to work the offered quests out once more after a quest event
+Places.RECHECK = 1.5        -- seconds after a quest event: the client can say for a moment that a quest just handed in is not done
 local function changed()
   logSet, logList, logSig = nil, nil, nil
   objectiveCache = {}
@@ -244,6 +254,18 @@ local function questsChanged()
     if not (c.title and c.points and #c.points > 0) then objectiveCache[id] = nil end
   end
   version = version + 1
+  recheckAt = GetTime() + Places.RECHECK
+end
+-- Drops the remembered answers of `offers` when they may be out of date without an event to say so: the level is another (UnitLevel can still give the old one during
+-- PLAYER_LEVEL_UP, and an answer worked out then would hide a quest until the next quest event), or the second look after a quest event is due.
+local function refreshOffers()
+  local ul = GN.Global("UnitLevel")
+  local level = ul and call(ul, "player")
+  if type(level) == "number" and GN.Finite(level) and level ~= seenLevel then
+    if seenLevel then version = version + 1 end
+    seenLevel = level
+  end
+  if recheckAt and GetTime() >= recheckAt then recheckAt = nil; version = version + 1 end
 end
 local function logChanged()
   logSet, logList = nil, nil
@@ -298,6 +320,7 @@ function Places.Near(map, x, y, radius)
   if not (want.givers or want.objectives or want.services) then return out end
   local f = QDB.Fit()
   if not f then return out end
+  refreshOffers()
   local function add(kind, px, py, name, sub, d)
     local pri = Places.PRIORITY[kind] or 3
     local sk = floor(px / 6) * 100003 + floor(py / 6)
