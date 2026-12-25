@@ -294,7 +294,83 @@ function Atlas.Has(map, x, y)
   return Atlas.Block(map, floor(x / 64), floor(y / 64)) ~= nil
 end
 
+-- Props: the solid things on the ground that are not buildings (trees, tents, targets, rocks) ------------------------------------------------
+Atlas.PROPS_FORMAT = 1
+Atlas.maxPropTiles = 6    -- unpacked tiles of props held
+local PQ = 4              -- places are stored in quarters of a yard
+local propText = {}       -- map -> { ["r_c"] = base64 text }
+local propTiles, propTick = {}, 0 -- "map:r_c" -> { used, blocks = { ["bx:by"] = { dots, lines } } }
+
+-- Registers the props of a map (called by the data addon's Props.lua). Returns true when something was registered.
+function Atlas.RegisterProps(map, data)
+  if not GN.GoodNumber(map) or type(data) ~= "table" or type(data.tiles) ~= "table" then return false end
+  if data.format ~= Atlas.PROPS_FORMAT then GN.Fail("atlas", "the props are format " .. tostring(data.format) .. ", this version reads " .. Atlas.PROPS_FORMAT); return false end
+  propText[map] = data.tiles
+  return true
+end
+
+-- Reads the text of a tile of props: see encode in the generator. Returns the blocks by "bx:by", or nil for damaged data. Yields through GN.Slice inside a job.
+local function readProps(text)
+  local ok, bin = pcall(C_EncodingUtil.DecodeBase64, text)
+  local ok2, raw = pcall(C_EncodingUtil.DecompressString, ok and bin or "", Enum.CompressionMethod.Zlib)
+  if not (ok and ok2 and type(raw) == "string") then return nil end
+  local out, pos, bx, by = {}, 1, 0, 0
+  local failed = false
+  local function num() local v; v, pos = rd(raw, pos); if not v then failed = true; return 0 end return v end
+  for _ = 1, num() do
+    bx, by = bx + unzig(num()), by + unzig(num())
+    local x0, y0, dots, lines = bx * Atlas.BLOCK, by * Atlas.BLOCK, {}, {}
+    for i = 1, num() do
+      local x, y, r = unzig(num()), unzig(num()), num()
+      if failed then return nil end
+      dots[i] = { x0 + x / PQ, y0 + y / PQ, r / PQ }
+    end
+    for _ = 1, num() do
+      local n, x, y = num(), 0, 0
+      local px, py
+      for k = 1, n do
+        x, y = x + unzig(num()), y + unzig(num())
+        if failed then return nil end
+        local wx, wy = x0 + x / PQ, y0 + y / PQ
+        if k > 1 then lines[#lines + 1] = { px, py, wx, wy } end
+        px, py = wx, wy
+      end
+    end
+    if failed then return nil end
+    out[bx .. ":" .. by] = { dots = dots, lines = lines }
+    GN.Slice()
+  end
+  return out
+end
+
+-- The solid things in block (bx, by) of a map: { dots = { { x, y, radius }, ... }, lines = { { x1, y1, x2, y2 }, ... } } in world yards, or nil when there are none. The map's data
+-- addon must be loaded already (Atlas.Block loads it).
+function Atlas.Props(map, bx, by)
+  local text = propText[map]
+  if not text then return nil end
+  local rc = (31 - floor((bx * 64 + 32) / T)) .. "_" .. (31 - floor((by * 64 + 32) / T))
+  if not text[rc] then return nil end
+  local key = map .. ":" .. rc
+  propTick = propTick + 1
+  local t = propTiles[key]
+  if not t then
+    local got = readProps(text[rc])
+    if not got then GN.Fail("atlas", "the props of tile " .. key .. " are damaged") end
+    t = { blocks = got or {} }
+    propTiles[key] = t
+    local count, oldest, oldKey = 0, nil, nil
+    for k, v in pairs(propTiles) do
+      count = count + 1
+      if k ~= key and (not oldest or v.used < oldest) then oldest, oldKey = v.used, k end
+    end
+    if count > Atlas.maxPropTiles and oldKey then propTiles[oldKey] = nil end
+  end
+  t.used = propTick
+  return t.blocks[bx .. ":" .. by]
+end
+
 -- Frees everything decoded (tests, memory reports).
 function Atlas.Clear()
   tiles, blocks, held, misses = {}, {}, 0, 0
+  propTiles = {}
 end

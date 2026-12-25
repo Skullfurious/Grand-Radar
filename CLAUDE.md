@@ -47,7 +47,7 @@ Single author (`skullfurious`). Aimed at a polished public release.
 
 1. **Saved user presets are lossless between updates.** Never delete, rename, reorder or rewrite `GrandRadarDB.presets` in any update, migration or reset path. Only the user's explicit Delete action removes a saved preset.
 2. **Only change addons the author wrote.** Other addons are read, never modified.
-3. **Generated atlas data is never edited by hand.** `GrandRadar/AtlasRegions.lua` and `GrandRadar_Data_*` (`Block*.lua` and `fill/*.tga`) are generated offline. Change the generator, regenerate, and keep the build number and recipe hash in the headers.
+3. **Generated atlas data is never edited by hand.** `GrandRadar/AtlasRegions.lua` and `GrandRadar_Data_*` (`Block*.lua`, `Props.lua` and `fill/*.tga`) are generated offline. Change the generator, regenerate, and keep the build number and recipe hash in the headers.
 4. **No hard dependencies.** `GrandNavigator` and `QuestieDB` are optional dependencies read only through their public APIs (`GrandNavigatorAPI` and `LibQuestieDB`). `GrandCompassHUD` is optional too; `Themes.lua` reads its `GrandCompassHUDDB` saved variable and never writes it. Everything in Grand Radar must work cleanly when either or both are absent.
 5. **Do not push, tag or publish a release unless the user asks.**
 6. **Never register `COMBAT_LOG_EVENT_UNFILTERED`.** Forever blocks addons that register it.
@@ -94,7 +94,7 @@ Load order is `GrandRadar/GrandRadar.toc`, plus `Bindings.xml` and `media/`.
 | File | Role |
 |---|---|
 | `Core.lua` | Saved variables, secret-value guards, `GR.Global` / `GR.fakes`, player position, frame-budget scheduler, events, diagnostics popup |
-| `Atlas.lua`, `AtlasRegions.lua` | Format 5 tile decoder and caches, data addon loader; generated tile index |
+| `Atlas.lua`, `AtlasRegions.lua` | Format 5 tile decoder and caches, props (trees, tents, rocks) decoder, data addon loader; generated tile index |
 | `QuestieBridge.lua`, `Places.lua` | Quest givers, turn-ins, objectives and services read from `LibQuestieDB` |
 | `Radar.lua` | Overlay renderer; gets its data through `Radar.SetSource` |
 | `RadarSource.lua` | Atlas geometry, wall merging, detail levels, route providers |

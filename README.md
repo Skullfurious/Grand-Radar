@@ -9,6 +9,7 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
 ## Highlights
 
 - **Crisp Vector Terrain & Buildings** — Separate opacity and line-width controls for street-level walls (with doorway gaps), upper/lower-floor walls, impassable ground/water edges, terrain contours, street contours, soft unwalkable fills, and an optional high-contrast backdrop.
+- **Trees, Tents & Objects** — Solid things in the open are drawn too: trunks and barrels as dots, tents, rocks and carts as outlines. Bushes and anything you can walk through are left out.
 - **On-Demand Continent Data Packs** — Atlas vectors and smooth 256×256 fill textures load per continent only when needed:
   - `GrandRadar_Data_EK` — Eastern Kingdoms
   - `GrandRadar_Data_KA` — Kalimdor
@@ -68,7 +69,7 @@ Use `/gradar` or `/gr`:
 | `/gradar style [classic\|minimap]` | Choose your player arrow graphic |
 | `/gradar fade \| drag \| cull \| merge \| shatter [on\|off]` | Toggle edge fade, drag-panning, off-screen culling, wall merging, or shatter animation |
 | `/gradar givers \| objectives \| services \| names [on\|off]` | Toggle QuestieDB map marks and labels |
-| `/gradar <setting> <value>` | Set any numeric option (`scale`, `size`, `alpha`, `walls`, `fill`, `floors`, `contours`, `streets`, `route`, `cone`, `budget`, etc.) |
+| `/gradar <setting> <value>` | Set any numeric option (`scale`, `size`, `alpha`, `walls`, `fill`, `floors`, `props`, `contours`, `streets`, `route`, `cone`, `budget`, etc.) |
 | `/gradar rebuild` | Rebuild all radar cells from scratch without `/reload` |
 | `/gradar diag` | Open a copyable diagnostic report |
 | `/gradar help` | Print command summary in chat |

@@ -18,38 +18,38 @@ local GOLD   = { 1, 0.82, 0, 1 }
 -- Built-in radar presets (matched and saved just like Grand Compass HUD's Theme selector).
 local PRESET_KEYS = {
   "scale", "size", "alpha", "route", "routeSize", "backdrop", "fill", "walls", "floors",
-  "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow",
+  "props", "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow",
   "cone", "coneSize", "decay", "budget", "recenter",
 }
 local BUILTIN_ORDER = { "Default", "Balanced", "Minimal", "High Contrast", "City Detail" }
 local BUILTINS = {
   Default = {
     scale = 3.11, size = 550, alpha = 0.95, route = 0.65, routeSize = 0.7, backdrop = 0.15, fill = 0.4,
-    walls = 0.55, floors = 0, contours = 0, streets = 0, wallWidth = 2, lineWidth = 1,
+    walls = 0.55, floors = 0, props = 0.45, contours = 0, streets = 0, wallWidth = 2, lineWidth = 1,
     icons = 0.75, labels = 0.5, player = 0.55, arrow = 18, cone = 0, coneSize = 200,
     decay = 0.5, budget = 6000, recenter = 5, detail = "light", fade = true, cull = true, merge = true,
   },
   Balanced = {
     scale = 3.11, size = 650, alpha = 1, route = 0.6, routeSize = 0.7, backdrop = 0.2, fill = 0.5,
-    walls = 0.5, floors = 0.1, contours = 0.15, streets = 0.25, wallWidth = 2, lineWidth = 2,
+    walls = 0.5, floors = 0.1, props = 0.45, contours = 0.15, streets = 0.25, wallWidth = 2, lineWidth = 2,
     icons = 0.8, labels = 0.55, player = 0.5, arrow = 18, cone = 0.25, coneSize = 240,
     decay = 0.5, budget = 12000, recenter = 5, detail = "balanced", fade = true, cull = true, merge = true,
   },
   Minimal = {
     scale = 3.11, size = 600, alpha = 0.9, route = 0.8, routeSize = 0.75, backdrop = 0, fill = 0.25,
-    walls = 0.65, floors = 0, contours = 0, streets = 0, wallWidth = 2, lineWidth = 1,
+    walls = 0.65, floors = 0, props = 0, contours = 0, streets = 0, wallWidth = 2, lineWidth = 1,
     icons = 0.75, labels = 0, player = 0.65, arrow = 18, cone = 0.15, coneSize = 200,
     decay = 0.5, budget = 8000, recenter = 5, detail = "light", fade = true, cull = true, merge = true,
   },
   ["High Contrast"] = {
     scale = 3.5, size = 700, alpha = 1, route = 0.95, routeSize = 0.9, backdrop = 0.45, fill = 0.75,
-    walls = 0.85, floors = 0.2, contours = 0.2, streets = 0.3, wallWidth = 3, lineWidth = 2,
+    walls = 0.85, floors = 0.2, props = 0.7, contours = 0.2, streets = 0.3, wallWidth = 3, lineWidth = 2,
     icons = 0.95, labels = 0.8, player = 0.85, arrow = 22, cone = 0.3, coneSize = 260,
     decay = 0.5, budget = 14000, recenter = 5, detail = "balanced", fade = true, cull = true, merge = true,
   },
   ["City Detail"] = {
     scale = 4.5, size = 700, alpha = 1, route = 0.75, routeSize = 0.75, backdrop = 0.25, fill = 0.55,
-    walls = 0.65, floors = 0.3, contours = 0.1, streets = 0.35, wallWidth = 2, lineWidth = 2,
+    walls = 0.65, floors = 0.3, props = 0.5, contours = 0.1, streets = 0.35, wallWidth = 2, lineWidth = 2,
     icons = 0.85, labels = 0.65, player = 0.6, arrow = 20, cone = 0.25, coneSize = 240,
     decay = 0.5, budget = 16000, recenter = 5, detail = "full", fade = true, cull = true, merge = true,
   },
@@ -127,7 +127,7 @@ end
 -- Resets only layer opacities and line widths (preserves size, zoom, position, and toggles).
 function S.ResetLayers()
   S.busy = true
-  for _, k in ipairs({ "backdrop", "fill", "walls", "floors", "contours", "streets", "wallWidth", "lineWidth", "player", "arrow", "cone", "coneSize", "icons", "labels" }) do
+  for _, k in ipairs({ "backdrop", "fill", "walls", "floors", "props", "contours", "streets", "wallWidth", "lineWidth", "player", "arrow", "cone", "coneSize", "icons", "labels" }) do
     local spec = Radar.NUMBERS[k]
     if spec then pcall(Radar.Set, k, spec[4]) end
   end
@@ -431,6 +431,7 @@ local TIPS = {
   fill = "Soft fill over unwalkable terrain and buildings (0% = off).",
   walls = "Main-level building walls and cliff/water edges (0% = off).",
   floors = "Upper-floor, cellar, and rooftop walls (0% = off).",
+  props = "Trees, tents, rocks, and other solid objects you cannot walk through (0% = off).",
   contours = "Terrain elevation contour lines every 4 yards (0% = off).",
   streets = "Street contour lines every 2 yards (0% = off).",
   wallWidth = "Width of wall lines in pixels at base scale.",
@@ -760,12 +761,13 @@ local function buildBody(panel, isFloat)
       function() return Radar.Get(key) end,
       function(v) Radar.Set(key, v) end,
       fmt, scale or 1, spec[4], TIPS[key], true, 102)
-    y = y - 28
+    y = y - 26
   end
   SlC("Backdrop", "backdrop", Pct, 100)
   SlC("Unwalkable Fill", "fill", Pct, 100)
   SlC("Walls & Edges", "walls", Pct, 100)
   SlC("Other Floors", "floors", Pct, 100)
+  SlC("Trees & Objects", "props", Pct, 100)
   SlC("Terrain Contours", "contours", Pct, 100)
   SlC("Street Contours", "streets", Pct, 100)
   SlC("Wall Line Width", "wallWidth", Px, 1)
