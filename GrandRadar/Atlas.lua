@@ -294,22 +294,25 @@ function Atlas.Has(map, x, y)
   return Atlas.Block(map, floor(x / 64), floor(y / 64)) ~= nil
 end
 
--- Props: the solid things on the ground that are not buildings (trees, tents, targets, rocks) ------------------------------------------------
+-- Props (the solid things on the ground that are not buildings: trees, tents, targets, rocks) and roads -------------------------------------
 Atlas.PROPS_FORMAT = 1
-Atlas.maxPropTiles = 6    -- unpacked tiles of props held
+Atlas.maxPropTiles = 6    -- unpacked tiles held of each of the two
 local PQ = 4              -- places are stored in quarters of a yard
-local propText = {}       -- map -> { ["r_c"] = base64 text }
-local propTiles, propTick = {}, 0 -- "map:r_c" -> { used, blocks = { ["bx:by"] = { dots, lines } } }
+local propTick = 0
+-- Each: what it is called in reports; text: map -> { ["r_c"] = base64 text }; tiles: "map:r_c" -> { used, blocks = { ["bx:by"] = { dots, lines } } }
+local propStore, roadStore = { name = "props", text = {}, tiles = {} }, { name = "roads", text = {}, tiles = {} }
 
--- Registers the props of a map (called by the data addon's Props.lua). Returns true when something was registered.
-function Atlas.RegisterProps(map, data)
+local function register(store, map, data)
   if not GN.GoodNumber(map) or type(data) ~= "table" or type(data.tiles) ~= "table" then return false end
-  if data.format ~= Atlas.PROPS_FORMAT then GN.Fail("atlas", "the props are format " .. tostring(data.format) .. ", this version reads " .. Atlas.PROPS_FORMAT); return false end
-  propText[map] = data.tiles
+  if data.format ~= Atlas.PROPS_FORMAT then GN.Fail("atlas", "the " .. store.name .. " are format " .. tostring(data.format) .. ", this version reads " .. Atlas.PROPS_FORMAT); return false end
+  store.text[map] = data.tiles
   return true
 end
+-- Registers the props or the roads of a map (called by the data addon's Props.lua and Roads.lua). Returns true when something was registered.
+function Atlas.RegisterProps(map, data) return register(propStore, map, data) end
+function Atlas.RegisterRoads(map, data) return register(roadStore, map, data) end
 
--- Reads the text of a tile of props: see encode in the generator. Returns the blocks by "bx:by", or nil for damaged data. Yields through GN.Slice inside a job.
+-- Reads the text of a tile of props or roads: see encode in the generator. Returns the blocks by "bx:by", or nil for damaged data. Yields through GN.Slice inside a job.
 local function readProps(text)
   local ok, bin = pcall(C_EncodingUtil.DecodeBase64, text)
   local ok2, raw = pcall(C_EncodingUtil.DecompressString, ok and bin or "", Enum.CompressionMethod.Zlib)
@@ -343,34 +346,38 @@ local function readProps(text)
   return out
 end
 
--- The solid things in block (bx, by) of a map: { dots = { { x, y, radius }, ... }, lines = { { x1, y1, x2, y2 }, ... } } in world yards, or nil when there are none. The map's data
--- addon must be loaded already (Atlas.Block loads it).
-function Atlas.Props(map, bx, by)
-  local text = propText[map]
+local function piecesOf(store, map, bx, by)
+  local text = store.text[map]
   if not text then return nil end
   local rc = (31 - floor((bx * 64 + 32) / T)) .. "_" .. (31 - floor((by * 64 + 32) / T))
   if not text[rc] then return nil end
   local key = map .. ":" .. rc
   propTick = propTick + 1
-  local t = propTiles[key]
+  local held = store.tiles
+  local t = held[key]
   if not t then
     local got = readProps(text[rc])
-    if not got then GN.Fail("atlas", "the props of tile " .. key .. " are damaged") end
+    if not got then GN.Fail("atlas", "the " .. store.name .. " of tile " .. key .. " are damaged") end
     t = { blocks = got or {} }
-    propTiles[key] = t
+    held[key] = t
     local count, oldest, oldKey = 0, nil, nil
-    for k, v in pairs(propTiles) do
+    for k, v in pairs(held) do
       count = count + 1
       if k ~= key and (not oldest or v.used < oldest) then oldest, oldKey = v.used, k end
     end
-    if count > Atlas.maxPropTiles and oldKey then propTiles[oldKey] = nil end
+    if count > Atlas.maxPropTiles and oldKey then held[oldKey] = nil end
   end
   t.used = propTick
   return t.blocks[bx .. ":" .. by]
 end
+-- The solid things in block (bx, by) of a map: { dots = { { x, y, radius }, ... }, lines = { { x1, y1, x2, y2 }, ... } } in world yards, or nil when there are none. The map's data
+-- addon must be loaded already (Atlas.Block loads it).
+function Atlas.Props(map, bx, by) return piecesOf(propStore, map, bx, by) end
+-- The edges of the roads painted on the ground of a block, in the same form (no dots), or nil.
+function Atlas.Roads(map, bx, by) return piecesOf(roadStore, map, bx, by) end
 
 -- Frees everything decoded (tests, memory reports).
 function Atlas.Clear()
   tiles, blocks, held, misses = {}, {}, 0, 0
-  propTiles = {}
+  propStore.tiles, roadStore.tiles = {}, {}
 end

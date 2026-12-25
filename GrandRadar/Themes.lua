@@ -152,6 +152,7 @@ function T.Palette()
   return paletteFor(T.Selected())
 end
 
+local EARTH = { 0.76, 0.58, 0.36 } -- roads lean toward this in every theme, so they read as ground
 -- Radar colours from a palette.
 function T.Colors(p)
   local bg, accent, text = p.bg, p.accent, p.text
@@ -160,10 +161,10 @@ function T.Colors(p)
   local same = math.abs(marker[1] - accent[1]) + math.abs(marker[2] - accent[2]) + math.abs(marker[3] - accent[3]) < 0.15
   if 0.299 * bg[1] + 0.587 * bg[2] + 0.114 * bg[3] > 0.5 then
     -- light themes: dark lines vanish over the game world, so light lines go on a dark backdrop
-    return { wall = bg, contour = mix(bg, accent, 0.3), route = mk, backdrop = accent, fill = mix(accent, bg, 0.2),
+    return { wall = bg, contour = mix(bg, accent, 0.3), road = mix(bg, EARTH, 0.7), route = mk, backdrop = accent, fill = mix(accent, bg, 0.2),
       quest = mk, service = bg, arrow = mk, cone = bg }
   end
-  return { wall = accent, contour = mix(text, bg, 0.35), route = same and p.north or marker, backdrop = bg,
+  return { wall = accent, contour = mix(text, bg, 0.35), road = mix(text, EARTH, 0.85), route = same and p.north or marker, backdrop = bg,
     fill = mix(bg, accent, 0.22), quest = mk, service = text, arrow = marker, cone = accent }
 end
 
@@ -174,7 +175,7 @@ local applied  -- signature of what is on screen
 local function targets()
   local M = Radar.Marks
   return {
-    wall = Radar.WALL_COLOR, contour = Radar.CONTOUR_COLOR, route = Radar.ROUTE_COLOR, backdrop = Radar.BACKDROP_COLOR,
+    wall = Radar.WALL_COLOR, contour = Radar.CONTOUR_COLOR, road = Radar.ROAD_COLOR, route = Radar.ROUTE_COLOR, backdrop = Radar.BACKDROP_COLOR,
     fill = Radar.FILL_COLOR, quest = M.QUEST_COLOR, service = M.SERVICE_COLOR, objective = M.OBJECTIVE_COLOR,
   }
 end
@@ -183,7 +184,7 @@ end
 local function signature(c)
   if not c then return T.ORIGINAL end
   local out = {}
-  for _, k in ipairs({ "wall", "contour", "route", "backdrop", "fill", "quest", "service", "arrow", "cone" }) do
+  for _, k in ipairs({ "wall", "contour", "road", "route", "backdrop", "fill", "quest", "service", "arrow", "cone" }) do
     out[#out + 1] = string.format("%.3f,%.3f,%.3f", c[k][1], c[k][2], c[k][3])
   end
   return table.concat(out, ";")

@@ -3,18 +3,18 @@
 -- the ground you cannot walk (a cliff, the water), the contour lines of the terrain and of the street surface. Each layer is a setting with its own opacity, 0 being off.
 -- Your route is drawn over them, and an arrow marks you in the middle. North is up. Nothing in it can be clicked: the mouse goes through to the game. With the radar key held,
 -- the left button drags the view away from you (up to MAX_PAN yards) and letting go puts it back.
---   /gradar [on | off | config | scale N | alpha N | size N | fill N | walls N | floors N | props N | contours N | streets N | wallWidth N | lineWidth N | drag on|off | recenter | fade on|off | unlock | lock | reset]
+--   /gradar [on | off | config | scale N | alpha N | size N | fill N | walls N | floors N | props N | roads N | contours N | streets N | wallWidth N | lineWidth N | drag on|off | recenter | fade on|off | unlock | lock | reset]
 -- THIS FILE KNOWS NOTHING OF NAVIGATION. It draws what a source gives it (Radar.SetSource; RadarSource.lua is the one that reads the atlas and the routes) and needs
 -- only the add-on's plumbing (jobs, saved options, the world frame). A source is a table of functions:
 --   Player()                              -> map, x, y      the player's place; nil map: nothing to draw
 --   Hidden()                              -> true while nothing should be drawn (combat, an instance, the world map open)
 --   Facing()                              -> radians        the way the player faces
---   Lines(map, cx, cy, size, detail, merge, want) -> { walls, floors, edges, contours, index, streets, sindex, fill, props, dots }   what is in the square of `size` yards round (cx, cy). Every
+--   Lines(map, cx, cy, size, detail, merge, want) -> { walls, floors, edges, contours, index, streets, sindex, fill, props, dots, roads }   what is in the square of `size` yards round (cx, cy). Every
 --                                          list but `fill` holds segments { x1, y1, x2, y2 } in world yards, each in one square only: the walls, the walls of other floors,
 --                                          the edge of the ground that cannot be walked, the terrain contour lines and every fifth of them, the street contour lines and
 --                                          every fifth of them. `fill` is the picture of the unwalkable ground in the square: { file = texture path, left, right, top, bottom } (the part of the texture that is the
---                                          square, as texture coordinates, north up), or nil. `detail` ("full", "balanced" or "light") says how much of the faint layers to give; the walls on the main level are always whole. `merge` (true) asks for wall pieces that lie on one line and touch or overlap to be given as one. `want` says which layers will be drawn ({ walls, contours, fill, floors, streets, props = true or false }, `walls` covering the edges): the lists of the others may be left empty. May yield (GN.Slice)
---                                          `props` holds the outlines of solid things that are not buildings (trees, tents, rocks) as segments, `dots` the small ones as { x, y, radius } in yards.
+--                                          square, as texture coordinates, north up), or nil. `detail` ("full", "balanced" or "light") says how much of the faint layers to give; the walls on the main level are always whole. `merge` (true) asks for wall pieces that lie on one line and touch or overlap to be given as one. `want` says which layers will be drawn ({ walls, contours, fill, floors, streets, props, roads = true or false }, `walls` covering the edges): the lists of the others may be left empty. May yield (GN.Slice)
+--                                          `props` holds the outlines of solid things that are not buildings (trees, tents, rocks) as segments, `dots` the small ones as { x, y, radius } in yards; `roads` the edges of the roads as segments.
 --   Routes(map)                           -> { { points = { {x, y, ...}, ... }, color = {r, g, b} }, ... }   the routes to draw
 -- How it stays cheap. The world is cut into cells of Radar.CELL yards. A background job asks the source for each cell once (nearest to where you are heading
 -- first, so cells are ready before they come into view) and lays it out on frames of its own, one for each layer, as thin rotated rectangles (the fill as one picture, soft at its edges, on
@@ -56,6 +56,7 @@ Radar.REBASE_YARDS = 2500        -- the fields hang from a point; when you are t
 Radar.DEFAULT_PLACE = { "CENTER", "CENTER", 0, 0 }
 Radar.WALL_COLOR = { 0.55, 0.82, 0.95 } -- walls and the edge of the ground: pale blue, drawn with the soft strip Radar.LINE
 Radar.CONTOUR_COLOR = { 0.5, 0.78, 0.62 } -- contour lines: a soft green, so they read apart from the walls
+Radar.ROAD_COLOR = { 0.80, 0.68, 0.46 } -- the edges of the roads: the colour of a dirt track
 Radar.ROUTE_COLOR = { 1, 0.82, 0.22 } -- a route with no colour of its own
 Radar.BACKDROP_COLOR = { 0.02, 0.05, 0.13 } -- the backdrop: a dark blue the lines read well over
 Radar.LOAD_FRAMES = 30               -- frames a cell waits for its fill picture to load before it is shown without it
@@ -81,6 +82,7 @@ Radar.NUMBERS = {
   walls = { "radarWalls", 0, 1, 0.55, 2, 0.05, "Walls and ground edges (0 = off)" },
   floors = { "radarFloors", 0, 1, 0, 2, 0.05, "Walls of other floors (0 = off)" },
   props = { "radarProps", 0, 1, 0.45, 2, 0.05, "Trees and objects (0 = off)" },
+  roads = { "radarRoads", 0, 1, 0.8, 2, 0.05, "Roads (0 = off)" },
   contours = { "radarContours", 0, 1, 0.25, 2, 0.05, "Terrain contour lines (0 = off)" },
   streets = { "radarStreets", 0, 1, 0, 2, 0.05, "Street contour lines (0 = off)" },
   wallWidth = { "radarWallWidth", 1, 12, 2, 0, 1, "Wall line width (pixels)" },
@@ -95,7 +97,7 @@ Radar.NUMBERS = {
   budget = { "radarBudget", 2000, 40000, 8000, 0, 500, "Most line pieces drawn at once" },
   recenter = { "radarRecenter", 0, 30, 5, 1, 0.5, "Recentre after (s, 0 = never)" },
 }
-Radar.ORDER = { "scale", "size", "alpha", "route", "routeSize", "backdrop", "fill", "walls", "floors", "props", "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow", "cone", "coneSize", "decay", "budget", "recenter" }
+Radar.ORDER = { "scale", "size", "alpha", "route", "routeSize", "backdrop", "fill", "walls", "floors", "props", "roads", "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow", "cone", "coneSize", "decay", "budget", "recenter" }
 -- The pictures your arrow can be: name -> { texture (in media, 512 x 512, pointing up and turned about its middle with your facing), the black outline behind it is this much larger }.
 -- Every one is drawn `arrow` pixels across, whatever is in the picture.
 Radar.ARROWS = {
@@ -185,6 +187,7 @@ function Radar.LabelAlpha() return Radar.Get("labels") end
 function Radar.PlayerAlpha() return Radar.Get("player") * Radar.Alpha() end
 function Radar.Walls() return Radar.Get("walls") end
 function Radar.Props() return Radar.Get("props") end
+function Radar.Roads() return Radar.Get("roads") end
 function Radar.Contours() return Radar.Get("contours") end
 function Radar.Backdrop() return Radar.Get("backdrop") * Radar.Alpha() end
 function Radar.Fill() return Radar.Get("fill") end
@@ -589,6 +592,7 @@ local function setLayerAlphas(cell)
   cell.wallF:SetAlpha(Radar.Walls())
   cell.w2F:SetAlpha(Radar.Floors())
   cell.propF:SetAlpha(Radar.Props())
+  cell.roadF:SetAlpha(Radar.Roads())
   -- the index lines are stronger than the plain ones
   local cc, sc = Radar.Contours(), Radar.Streets()
   cell.conF:SetAlpha(cc)
@@ -624,7 +628,7 @@ local function acquire()
   field:SetSize(1, 1)
   field:Hide()
   -- one frame a layer, so a slider moves a layer's opacity at once; made in the order they lie in, the last on top
-  local names = { "fillF", "conF", "idxF", "scF", "sidxF", "propF", "w2F", "wallF" }
+  local names = { "fillF", "conF", "idxF", "scF", "sidxF", "roadF", "propF", "w2F", "wallF" }
   local made = { field = field }
   for _, name in ipairs(names) do
     local f = CreateFrame("Frame", nil, field)
@@ -637,11 +641,12 @@ local function acquire()
   made.idx = pool(made.idxF, Radar.CELL_LINES, Radar.CONTOUR_COLOR, Radar.LINE)
   made.scons = pool(made.scF, Radar.CELL_LINES, Radar.CONTOUR_COLOR, Radar.LINE)
   made.sidx = pool(made.sidxF, Radar.CELL_LINES, Radar.CONTOUR_COLOR, Radar.LINE)
+  made.roads = pool(made.roadF, Radar.CELL_LINES, Radar.ROAD_COLOR, Radar.LINE)
   made.props = pool(made.propF, Radar.CELL_LINES, Radar.WALL_COLOR, Radar.LINE)
   made.dots = pool(made.propF, Radar.CELL_LINES, Radar.WALL_COLOR, Radar.DOT)
   made.w2 = pool(made.w2F, Radar.CELL_WALLS, Radar.WALL_COLOR, Radar.LINE)
   made.walls = pool(made.wallF, Radar.CELL_WALLS, Radar.WALL_COLOR, Radar.LINE)
-  made.pools = { made.fill, made.cons, made.idx, made.scons, made.sidx, made.props, made.dots, made.w2, made.walls }
+  made.pools = { made.fill, made.cons, made.idx, made.scons, made.sidx, made.roads, made.props, made.dots, made.w2, made.walls }
   return made
 end
 
@@ -662,7 +667,7 @@ end
 
 -- The key the cells are valid for: what they were laid out with (not the zoom: a zoom scales the cells). Asked for at every redraw, so the text is only made again when one of
 -- the saved settings it is made of (KEY_OPTS) is another.
-local KEY_OPTS = { "radarSize", "radarWalls", "radarContours", "radarFill", "radarFloors", "radarProps", "radarStreets", "radarWallWidth", "radarLineWidth", "radarBudget", "radarDetail", "radarMerge" }
+local KEY_OPTS = { "radarSize", "radarWalls", "radarContours", "radarFill", "radarFloors", "radarProps", "radarRoads", "radarStreets", "radarWallWidth", "radarLineWidth", "radarBudget", "radarDetail", "radarMerge" }
 local keyFrom, keyText = {}, nil
 function Radar.Key()
   local o, same = opts(), keyText ~= nil
@@ -672,7 +677,7 @@ function Radar.Key()
   end
   if same then return keyText end
   keyText = Radar.Size() .. "|" .. (Radar.Walls() > 0 and "w" or "-") .. (Radar.Contours() > 0 and "c" or "-") .. (Radar.Fill() > 0 and "f" or "-")
-    .. (Radar.Floors() > 0 and "o" or "-") .. (Radar.Streets() > 0 and "s" or "-") .. (Radar.Props() > 0 and "p" or "-") .. "|" .. Radar.WallWidth() .. "|" .. Radar.LineWidth() .. "|" .. Radar.Budget() .. "|" .. Radar.Detail():sub(1, 1) .. (Radar.MergeOn() and "m" or "-")
+    .. (Radar.Floors() > 0 and "o" or "-") .. (Radar.Streets() > 0 and "s" or "-") .. (Radar.Props() > 0 and "p" or "-") .. (Radar.Roads() > 0 and "r" or "-") .. "|" .. Radar.WallWidth() .. "|" .. Radar.LineWidth() .. "|" .. Radar.Budget() .. "|" .. Radar.Detail():sub(1, 1) .. (Radar.MergeOn() and "m" or "-")
   return keyText
 end
 
@@ -875,8 +880,8 @@ end
 local function buildCell(src, cell, map)
   local C, scale, u = Radar.CELL, state.scale, pixel()
   local cx, cy = cell.cx, cell.cy
-  local want = { walls = Radar.Walls() > 0, contours = Radar.Contours() > 0, fill = Radar.Fill() > 0, floors = Radar.Floors() > 0, streets = Radar.Streets() > 0, props = Radar.Props() > 0 }
-  local lines = (want.walls or want.contours or want.fill or want.floors or want.streets or want.props) and src.Lines(map, cx, cy, C, Radar.Detail(), Radar.MergeOn(), want) or {}
+  local want = { walls = Radar.Walls() > 0, contours = Radar.Contours() > 0, fill = Radar.Fill() > 0, floors = Radar.Floors() > 0, streets = Radar.Streets() > 0, props = Radar.Props() > 0, roads = Radar.Roads() > 0 }
+  local lines = (want.walls or want.contours or want.fill or want.floors or want.streets or want.props or want.roads) and src.Lines(map, cx, cy, C, Radar.Detail(), Radar.MergeOn(), want) or {}
   if type(lines) ~= "table" then lines = {} end
   local none = {}
   local ww, lw = Radar.WallWidth(), Radar.LineWidth()
@@ -890,13 +895,16 @@ local function buildCell(src, cell, map)
   local needStreets = want.streets and (min(Radar.CELL_LINES, #(lines.streets or none)) + min(Radar.CELL_LINES, #(lines.sindex or none))) or 0
   local needContours = want.contours and (min(Radar.CELL_LINES, #(lines.contours or none)) + min(Radar.CELL_LINES, #(lines.index or none))) or 0
   local needFloors = want.floors and min(Radar.CELL_WALLS, #(lines.floors or none)) or 0
+  local needRoads = want.roads and min(Radar.CELL_LINES, #(lines.roads or none)) or 0
   local needProps = want.props and (min(Radar.CELL_LINES, #(lines.props or none)) + min(Radar.CELL_LINES, #(lines.dots or none))) or 0
-  local need = min(Radar.Budget(), cell.fill.n + needWalls + needProps + needStreets + needContours + needFloors)
+  local need = min(Radar.Budget(), cell.fill.n + needWalls + needRoads + needProps + needStreets + needContours + needFloors)
   local curD2 = (state.px and state.py) and ((cx - state.px) ^ 2 + (cy - state.py) ^ 2) or 0
   local room = evictFarther(curKey, curD2, need) - cell.fill.n
   room = layRoom(cell, cell.walls, room, want.walls and lines.walls or none, cx, cy, scale, ww, u)
   room = layRoom(cell, cell.walls, room + cell.walls.n, want.walls and lines.edges or none, cx, cy, scale, ww, u, true)
   trim(cell.walls, cell.walls.n)
+  room = layRoom(cell, cell.roads, room, want.roads and lines.roads or none, cx, cy, scale, ww + 1, u)
+  trim(cell.roads, cell.roads.n)
   cell.dots.cap = cell.dots.cap or cell.dots.max
   cell.dots.max = max(0, min(cell.dots.cap, room))
   layDots(cell.dots, want.props and lines.dots or none, cx, cy, scale)
@@ -1799,8 +1807,8 @@ function Radar.Dump()
       for key, cell in pairs(g[2]) do
         n = n + 1
         if n <= 70 then
-          L("  %s %s ready %s building %s fade %.2f shown %s | fill %d walls %d floors %d props %d dots %d contours %d idx %d streets %d sidx %d", g[1], key, tostring(cell.ready), tostring(cell.building), cell.fade or 0,
-            tostring(cell.field:IsShown()), cell.fill.n, cell.walls.n, cell.w2.n, cell.props.n, cell.dots.n, cell.cons.n, cell.idx.n, cell.scons.n, cell.sidx.n)
+          L("  %s %s ready %s building %s fade %.2f shown %s | fill %d walls %d floors %d props %d dots %d roads %d contours %d idx %d streets %d sidx %d", g[1], key, tostring(cell.ready), tostring(cell.building), cell.fade or 0,
+            tostring(cell.field:IsShown()), cell.fill.n, cell.walls.n, cell.w2.n, cell.props.n, cell.dots.n, cell.roads.n, cell.cons.n, cell.idx.n, cell.scons.n, cell.sidx.n)
         end
       end
     end

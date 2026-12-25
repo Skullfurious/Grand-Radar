@@ -114,17 +114,21 @@ end
 -- that is this square), or nil when there is none. Empty lists where the atlas has no block. `detail` thins what is drawn faintly (never the walls on the main level or the edges of the ground, nor the index
 -- lines): "full" gives everything; "balanced" leaves out the odd levels of the plain contour and street lines and the walls of other floors under FLOOR_MIN.balanced yards;
 -- "light" leaves out all plain contour and street lines and the walls of other floors under FLOOR_MIN.light yards. Anything else is "full". With `merge` the walls and the walls of other floors
--- go through Source.Merge first (before the short ones are left out). `props` are the outlines of trees, tents, rocks and other solid things and `dots` the small ones, { x, y, radius }.
--- `want` ({ walls, floors, contours, streets, props = true or false }) leaves the lists of a layer that is not wanted empty
+-- go through Source.Merge first (before the short ones are left out). `props` are the outlines of trees, tents, rocks and other solid things and `dots` the small ones, { x, y, radius }; `roads` are the edges of the roads.
+-- `want` ({ walls, floors, contours, streets, props, roads = true or false }) leaves the lists of a layer that is not wanted empty
 -- (`walls` covers the edges too), so layers that are off cost nothing; nil gives every layer. Yields through GN.Slice inside a job.
 Source.FLOOR_MIN = { balanced = 2, light = 4 }
 function Source.Lines(map, cx, cy, size, detail, merge, want)
-  local out = { walls = {}, floors = {}, edges = {}, contours = {}, index = {}, streets = {}, sindex = {}, props = {}, dots = {} }
+  local out = { walls = {}, floors = {}, edges = {}, contours = {}, index = {}, streets = {}, sindex = {}, props = {}, dots = {}, roads = {} }
   if not (GN.GoodNumber(map) and GN.GoodXY(cx, cy) and size == Atlas.BLOCK) then return out end
   local b = Atlas.Block(map, floor(cx / size), floor(cy / size))
   if not want or want.props then
     local p = Atlas.Props(map, floor(cx / size), floor(cy / size))
     if p then out.props, out.dots = p.lines, p.dots end
+  end
+  if not want or want.roads then
+    local p = Atlas.Roads(map, floor(cx / size), floor(cy / size))
+    if p then out.roads = p.lines end
   end
   if not b then return out end
   -- the walls of a packed list (four numbers each) as a list of segments, merged when asked, without those shorter than `shortest` yards (all are kept when that is nil)
