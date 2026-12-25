@@ -81,7 +81,7 @@ Radar.NUMBERS = {
   walls = { "radarWalls", 0, 1, 0.55, 2, 0.05, "Walls and ground edges (0 = off)" },
   floors = { "radarFloors", 0, 1, 0, 2, 0.05, "Walls of other floors (0 = off)" },
   props = { "radarProps", 0, 1, 0.45, 2, 0.05, "Trees and objects (0 = off)" },
-  contours = { "radarContours", 0, 1, 0, 2, 0.05, "Terrain contour lines (0 = off)" },
+  contours = { "radarContours", 0, 1, 0.25, 2, 0.05, "Terrain contour lines (0 = off)" },
   streets = { "radarStreets", 0, 1, 0, 2, 0.05, "Street contour lines (0 = off)" },
   wallWidth = { "radarWallWidth", 1, 12, 2, 0, 1, "Wall line width (pixels)" },
   lineWidth = { "radarLineWidth", 1, 10, 1, 0, 1, "Contour line width (pixels)" },
@@ -92,7 +92,7 @@ Radar.NUMBERS = {
   cone = { "radarCone", 0, 1, 0, 2, 0.05, "Cone of vision (0 = off)" },
   coneSize = { "radarConeSize", 40, 800, 200, 0, 10, "Cone of vision size (pixels)" },
   decay = { "radarDecay", 0, 2, 0.5, 1, 0.1, "Shatter time (s, 0 = off)" },
-  budget = { "radarBudget", 2000, 40000, 6000, 0, 500, "Most line pieces drawn at once" },
+  budget = { "radarBudget", 2000, 40000, 8000, 0, 500, "Most line pieces drawn at once" },
   recenter = { "radarRecenter", 0, 30, 5, 1, 0.5, "Recentre after (s, 0 = never)" },
 }
 Radar.ORDER = { "scale", "size", "alpha", "route", "routeSize", "backdrop", "fill", "walls", "floors", "props", "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow", "cone", "coneSize", "decay", "budget", "recenter" }
@@ -251,21 +251,21 @@ function Radar.SetMerge(on)
   if Radar.OnSet then Radar.OnSet("merge") end
   return Radar.MergeOn()
 end
--- How much of the faintly drawn layers is laid out: "light" (the default: index lines only, and no wall of another floor under 4 yards),
--- "balanced" (every second plain contour and street line, and none of the walls of other floors shorter than 2 yards) or
+-- How much of the faintly drawn layers is laid out: "light" (index lines only, and no wall of another floor under 4 yards),
+-- "balanced" (the default: every second plain contour and street line, and none of the walls of other floors shorter than 2 yards) or
 -- "full" (everything). The walls on the main level and the edges of the ground are always whole (see
 -- Source.Lines). The names, in the order the cycle button goes through them.
 Radar.DETAILS = { "light", "balanced", "full" }
 function Radar.Detail()
   local d = opts().radarDetail
-  return (d == "full" or d == "balanced") and d or "light"
+  return (d == "full" or d == "light") and d or "balanced"
 end
 -- Chooses the detail by name. Returns the one in force, or false and a reason for a name that is not one. The cells are laid out again when it changes.
 function Radar.SetDetail(name)
   if type(name) ~= "string" then return false, "no such detail" end
   name = name:lower()
   if name ~= "balanced" and name ~= "full" and name ~= "light" then return false, "no such detail" end
-  opts().radarDetail = name ~= "light" and name or nil
+  opts().radarDetail = name ~= "balanced" and name or nil
   if Radar.OnSet then Radar.OnSet("detail") end
   return Radar.Detail()
 end

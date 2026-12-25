@@ -7,7 +7,8 @@ Grand Radar changelog
 - Fixed stretched arrow buttons and the picked color square being covered in the setup tour.
 - Added a setup tour on first run, also opened with /gradar install.
 - Added a route provider choice (Grand Navigator, Shortest Path Forever, PathLab, Polestar) with a warning when more than one is present.
-- Lighter defaults: smaller radar, light detail, wall merging on, contour lines, other floors and the vision cone off.
+- Lighter defaults: smaller radar, wall merging on, other floors, street contours and the vision cone off.
+- Height lines are on by default, one every 8 yards of height, and the default line budget is 8,000.
 - Added trees, tents, rocks and other solid objects to the map, with their own opacity (Trees & Objects). Bushes and anything you can walk through are left out.
 - The former Performance preset is now Default. A Balanced preset keeps a fuller look.
 - The line budget is spent on the ground nearest you first.

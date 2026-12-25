@@ -3,6 +3,7 @@ Grand Radar 1.0.1 adds a setup tour, color themes and more route addons, and doe
 **New**
 
 - Trees, tents, rocks and other solid objects are drawn, with their own opacity slider (Trees & Objects).
+- Height lines are on by default.
 - Setup tour on first run, also opened with `/gradar install`.
 - Color themes matching Grand Compass HUD's built-in and saved themes, with an option to follow whatever Compass HUD is showing.
 - Route addon choice: Grand Navigator, Shortest Path Forever, PathLab or Polestar, with a warning when more than one is active.

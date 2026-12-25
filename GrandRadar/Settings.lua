@@ -25,9 +25,9 @@ local BUILTIN_ORDER = { "Default", "Balanced", "Minimal", "High Contrast", "City
 local BUILTINS = {
   Default = {
     scale = 3.11, size = 550, alpha = 0.95, route = 0.65, routeSize = 0.7, backdrop = 0.15, fill = 0.4,
-    walls = 0.55, floors = 0, props = 0.45, contours = 0, streets = 0, wallWidth = 2, lineWidth = 1,
+    walls = 0.55, floors = 0, props = 0.45, contours = 0.25, streets = 0, wallWidth = 2, lineWidth = 1,
     icons = 0.75, labels = 0.5, player = 0.55, arrow = 18, cone = 0, coneSize = 200,
-    decay = 0.5, budget = 6000, recenter = 5, detail = "light", fade = true, cull = true, merge = true,
+    decay = 0.5, budget = 8000, recenter = 5, detail = "balanced", fade = true, cull = true, merge = true,
   },
   Balanced = {
     scale = 3.11, size = 650, alpha = 1, route = 0.6, routeSize = 0.7, backdrop = 0.2, fill = 0.5,

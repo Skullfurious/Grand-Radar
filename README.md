@@ -82,7 +82,7 @@ Switch presets from the top bar of **Options** or `/gradar config`, or save your
 
 | Preset | Profile |
 |---|---|
-| **Default** | Light geometry and a smaller line budget, for the best frame rate |
+| **Default** | Walls, trees and objects, and faint height lines, with a small line budget |
 | **Balanced** | Larger view with faint terrain, street and other-floor lines |
 | **Minimal** | Clean walls, route line, and icons with minimal terrain clutter |
 | **High Contrast** | Stronger backdrop, fills, walls, and route visibility |
