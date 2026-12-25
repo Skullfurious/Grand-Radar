@@ -2,7 +2,7 @@ Grand Radar 1.0.1 adds a setup tour, color themes and more route addons, and doe
 
 **New**
 
-- Roads are drawn, with their own opacity slider.
+- Roads and dirt trails are drawn, with their own opacity slider.
 - Trees, tents, rocks and other solid objects are drawn, with their own opacity slider (Trees & Objects).
 - Height lines are on by default.
 - Setup tour on first run, also opened with `/gradar install`.

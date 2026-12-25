@@ -10,7 +10,7 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
 
 - **Crisp Vector Terrain & Buildings** — Separate opacity and line-width controls for street-level walls (with doorway gaps), upper/lower-floor walls, impassable ground/water edges, terrain contours, street contours, soft unwalkable fills, and an optional high-contrast backdrop.
 - **Trees, Tents & Objects** — Solid things in the open are drawn too: trunks and barrels as dots, tents, rocks and carts as outlines. Bushes and anything you can walk through are left out.
-- **Roads** — The edges of roads and paths, in an earthy color in every theme.
+- **Roads** — The edges of roads and dirt trails, in an earthy color in every theme.
 - **On-Demand Continent Data Packs** — Atlas vectors and smooth 256×256 fill textures load per continent only when needed:
   - `GrandRadar_Data_EK` — Eastern Kingdoms
   - `GrandRadar_Data_KA` — Kalimdor
