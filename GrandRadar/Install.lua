@@ -6,6 +6,7 @@
 local GR = GrandRadar
 local Radar = GR.Radar
 local format = string.format
+local L, LocKey, LocText = GR.L, GR.LocKey, GR.LocText
 
 local I = {}
 GR.Install = I
@@ -21,16 +22,17 @@ local told = false
 local wasRadarOn = nil
 local docked = false -- the window is at the left edge, clear of the radar preview
 
+-- A wrapped text at a place on a page. `str` is an English key, shown in the language in use.
 local function Text(parent, str, x, y, w, color, template)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
   fs:SetPoint("TOPLEFT", x, y); fs:SetWidth(w); fs:SetJustifyH("LEFT"); fs:SetWordWrap(true)
-  fs:SetText(str)
+  LocText(fs, str)
   if color then fs:SetTextColor(color[1], color[2], color[3]) end
   return fs
 end
 
 local function PageTitle(p, title, sub)
-  Text(p, title, 24, -14, 500, GOLD, "GameFontNormalHuge")
+  GR.Settings.UI.KeepFit(Text(p, title, 24, -14, 500, GOLD, "GameFontNormalHuge"), 500)
   Text(p, sub, 24, -46, 500, GREY, "GameFontHighlightSmall")
 end
 
@@ -39,16 +41,17 @@ end
 -- 1. Welcome
 local function BuildWelcome(p)
   local UI = GR.Settings.UI
-  local title = p:CreateFontString(nil, "OVERLAY"); title:SetFont(STANDARD_TEXT_FONT, 32, "OUTLINE")
-  title:SetPoint("TOP", p, "TOP", 0, -24); title:SetText("Welcome to Grand Radar"); title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  local title = p:CreateFontString(nil, "OVERLAY"); GR.LocFont(title, STANDARD_TEXT_FONT, 32, "OUTLINE")
+  title:SetPoint("TOP", p, "TOP", 0, -24); LocText(title, "Welcome to Grand Radar"); title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  UI.KeepFit(title, W - 40)
   local sub = p:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  sub:SetPoint("TOP", title, "BOTTOM", 0, -8); sub:SetText("A see-through vector map over your game view"); sub:SetTextColor(GREY[1], GREY[2], GREY[3])
+  sub:SetPoint("TOP", title, "BOTTOM", 0, -8); LocText(sub, "A see-through vector map over your game view"); sub:SetTextColor(GREY[1], GREY[2], GREY[3])
 
   local CARDS = {
-    { "1", "Look", "Pick a performance preset and color theme, or match Grand Compass HUD." },
-    { "2", "Hotkey", "Bind a key to toggle, zoom with scroll wheel, and pan by dragging." },
-    { "3", "Marks", "Choose quest givers, objectives, vendor icons, and names on the map." },
-    { "4", "Routes", "Connect Grand Navigator, Shortest Path Forever, PathLab, or Polestar." },
+    { "1", LocKey("Look"), LocKey("Pick a performance preset and a color theme.") },
+    { "2", LocKey("Hotkey"), LocKey("Bind a key to toggle, zoom with scroll wheel, and pan by dragging.") },
+    { "3", LocKey("Marks"), LocKey("Choose quest givers, objectives, vendor icons, and names on the map.") },
+    { "4", LocKey("Routes"), LocKey("Connect Grand Navigator, Shortest Path Forever, PathLab, or Polestar.") },
   }
   local cw, gap = 120, 10
   local x0 = (W - (4 * cw + 3 * gap)) / 2
@@ -58,14 +61,22 @@ local function BuildWelcome(p)
     local edge = card:CreateTexture(nil, "BACKGROUND", nil, -1)
     edge:SetPoint("TOPLEFT", -1, 1); edge:SetPoint("BOTTOMRIGHT", 1, -1); edge:SetColorTexture(unpack(UI.RULE))
     local bg = card:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.09, 0.09, 0.10, 1)
-    local num = card:CreateFontString(nil, "OVERLAY"); num:SetFont(STANDARD_TEXT_FONT, 26, "OUTLINE")
+    local num = card:CreateFontString(nil, "OVERLAY"); GR.LocFont(num, STANDARD_TEXT_FONT, 26, "OUTLINE")
     num:SetPoint("TOPLEFT", 12, -10); num:SetText(c[1]); num:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
     local head = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    head:SetPoint("TOPLEFT", 12, -46); head:SetText(c[2]); head:SetTextColor(1, 1, 1)
+    head:SetPoint("TOPLEFT", 12, -46); LocText(head, c[2]); head:SetTextColor(1, 1, 1)
+    UI.KeepFit(head, cw - 22)
     Text(card, c[3], 12, -68, cw - 22, GREY, "GameFontHighlightSmall")
   end
   local foot = Text(p, "About a minute. Every choice can be changed later with /gradar or /gradar config.", 40, -304, W - 80, GREY, "GameFontHighlightSmall")
   foot:SetJustifyH("CENTER")
+
+  -- On the first page, so the rest of the tour is read in the language picked here.
+  local LAB_W, LANG_W = 90, 200
+  local lx = (W - LAB_W - 8 - LANG_W) / 2
+  Text(p, "Language", lx, -342, LAB_W, GREY, "GameFontNormal"):SetJustifyH("RIGHT")
+  local _, langPopup = UI.LanguageDropdown(p, lx + LAB_W + 8, -337, LANG_W, "GRInstallLanguagePopup")
+  p:SetScript("OnHide", function() langPopup:Hide() end)
 end
 
 -- 2. Preset & Theme (live radar preview)
@@ -96,8 +107,8 @@ local function BuildLook(p)
     Rebuild()
   end
 
-  local pLeft = UI.Button(p, "<", (W - pBoxW) / 2 - 28 - 6, -101, 28, function() StepPreset(-1); if p.Refresh then p.Refresh() end end)
-  local pRight = UI.Button(p, ">", (W + pBoxW) / 2 + 6, -101, 28, function() StepPreset(1); if p.Refresh then p.Refresh() end end)
+  local pLeft = UI.Button(p, UI.PREV, (W - pBoxW) / 2 - 28 - 6, -101, 28, function() StepPreset(-1); if p.Refresh then p.Refresh() end end)
+  local pRight = UI.Button(p, UI.NEXT, (W + pBoxW) / 2 + 6, -101, 28, function() StepPreset(1); if p.Refresh then p.Refresh() end end)
 
   -- Theme row
   Text(p, "Color Theme", 24, -148, 300, GOLD, "GameFontNormal")
@@ -106,7 +117,7 @@ local function BuildLook(p)
   tEdge:SetPoint("TOP", p, "TOP", 0, -168); tEdge:SetSize(tBoxW + 2, 54)
   local tFill = p:CreateTexture(nil, "BACKGROUND", nil, 1); tFill:SetColorTexture(0.1, 0.1, 0.12, 1)
   tFill:SetPoint("TOPLEFT", tEdge, "TOPLEFT", 1, -1); tFill:SetPoint("BOTTOMRIGHT", tEdge, "BOTTOMRIGHT", -1, 1)
-  local tName = p:CreateFontString(nil, "OVERLAY"); tName:SetFont(STANDARD_TEXT_FONT, 22, "OUTLINE")
+  local tName = p:CreateFontString(nil, "OVERLAY"); GR.LocFont(tName, STANDARD_TEXT_FONT, 22, "OUTLINE")
   tName:SetPoint("TOP", tEdge, "TOP", 0, -8); tName:SetTextColor(1, 1, 1)
   local tCount = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   tCount:SetPoint("TOP", tName, "BOTTOM", 0, -2); tCount:SetTextColor(GREY[1], GREY[2], GREY[3])
@@ -116,13 +127,16 @@ local function BuildLook(p)
 
   local function Update()
     themeList = GR.Themes.AllNames()
-    pName:SetText(S.MatchPreset() or "Custom")
+    local preset = S.MatchPreset()
+    pName:SetText(preset and S.PresetLabel(preset) or L["Custom"])
+    UI.FitText(pName, pBoxW - 12)
     local sel = GR.Themes.Current()
     local idx = 1
     for i, n in ipairs(themeList) do if n == sel then idx = i; break end end
     tName:SetText(GR.Themes.Label(sel))
-    tCount:SetText(format("%d of %d", idx, #themeList))
-    if p.matchChk then p.matchChk:SetChecked(GR.Themes.Matching()) end
+    UI.FitText(tName, tBoxW - 12)
+    tCount:SetText(format(L["%d of %d"], idx, #themeList))
+    if p.matchChk then p.matchChk:SetChecked(GR.ThemeKit.Linked()) end
     for i, sw in ipairs(swatches) do
       local on = i == idx
       sw.edge:SetVertexColor(on and GOLD[1] or 0.25, on and GOLD[2] or 0.25, on and GOLD[3] or 0.25, 1)
@@ -141,8 +155,8 @@ local function BuildLook(p)
     Update()
   end
 
-  local tLeft = UI.Button(p, "<", (W - tBoxW) / 2 - 28 - 6, -183, 28, function() StepTheme(-1) end)
-  local tRight = UI.Button(p, ">", (W + tBoxW) / 2 + 6, -183, 28, function() StepTheme(1) end)
+  local tLeft = UI.Button(p, UI.PREV, (W - tBoxW) / 2 - 28 - 6, -183, 28, function() StepTheme(-1) end)
+  local tRight = UI.Button(p, UI.NEXT, (W + tBoxW) / 2 + 6, -183, 28, function() StepTheme(1) end)
 
   -- One square per theme list entry, as many as fit
   local maxSw = math.min(#themeList, 28)
@@ -167,9 +181,9 @@ local function BuildLook(p)
     swatches[i] = sw
   end
 
-  local matchChk = UI.Check(p, "Match Grand Compass HUD Theme", (W - 260) / 2, -280,
-    function() return GR.Themes.Matching() end,
-    function(v) GR.Themes.SetMatch(v); Rebuild(); Update() end)
+  local matchChk = UI.Check(p, "Match All Grand Addons", (W - 260) / 2, -280,
+    function() return GR.ThemeKit.Linked() end,
+    function(v) GR.ThemeKit.SetLinked(v); Rebuild(); Update() end)
   p.matchChk = matchChk
   matchChk:SetHitRectInsets(0, -240, 0, 0)
   local hudNote = Text(p, "", 48, -310, W - 96, GREY, "GameFontHighlightSmall")
@@ -177,9 +191,7 @@ local function BuildLook(p)
 
   p.OnOpen = function()
     if not Radar.On() then Radar.SetOn(true) end
-    hudNote:SetText(GR.Themes.HudLoaded()
-      and "Grand Compass HUD is detected. Matching follows its theme and Daylight mode automatically."
-      or "Grand Compass HUD is not currently loaded. Pick any built-in theme above.")
+    LocText(hudNote, "Pick a theme in any Grand addon and all of them use it.")
     Update()
   end
 end
@@ -217,7 +229,7 @@ local function BuildMarks(p)
   local UI = GR.Settings.UI
   PageTitle(p, "Map marks", "Choose which icons appear on the radar. Change any of these later in /gradar.")
 
-  local function PCheck(y, kind, label, desc)
+  local function MarkCheck(y, kind, label, desc)
     local c = UI.Check(p, label, 24, y,
       function() return GR.Places and GR.Places.On(kind) or false end,
       function(v) if GR.Places then GR.Places.Set(kind, v) end end)
@@ -226,10 +238,10 @@ local function BuildMarks(p)
     return c
   end
 
-  local c1 = PCheck(-86, "givers", "Quest Givers & Turn-ins", "Exclamation marks and turn-in icons from QuestieDB.")
-  local c2 = PCheck(-142, "objectives", "Quest Objectives", "Gold objective diamonds for your tracked quests.")
-  local c3 = PCheck(-198, "services", "Vendors & Services", "Repair, innkeeper, flight master, bank, trainer, and vendor icons.")
-  local c4 = PCheck(-254, "names", "Names Beside Icons", "Short labels beside nearby quest and service icons.")
+  local c1 = MarkCheck(-86, "givers", "Quest Givers & Turn-ins", "Exclamation marks and turn-in icons from QuestieDB.")
+  local c2 = MarkCheck(-142, "objectives", "Quest Objectives", "Gold objective diamonds for your tracked quests.")
+  local c3 = MarkCheck(-198, "services", "Vendors & Services", "Repair, innkeeper, flight master, bank, trainer, and vendor icons.")
+  local c4 = MarkCheck(-254, "names", "Names Beside Icons", "Short labels beside nearby quest and service icons.")
 
   local qStatus = Text(p, "", 24, -320, 500, GREY, "GameFontHighlightSmall")
   p.OnOpen = function()
@@ -241,10 +253,10 @@ local function BuildMarks(p)
     end
     local qdb = GR.Global("QuestieDB") or GR.Global("QuestieLoader")
     if qdb then
-      qStatus:SetText("QuestieDB detected: quest and service marks are ready.")
+      LocText(qStatus, "QuestieDB detected: quest and service marks are ready.")
       qStatus:SetTextColor(GREEN[1], GREEN[2], GREEN[3])
     else
-      qStatus:SetText("QuestieDB not detected. Install or enable Questie / QuestieDB to show quest and service marks.")
+      LocText(qStatus, "QuestieDB not detected. Install or enable Questie / QuestieDB to show quest and service marks.")
       qStatus:SetTextColor(ORANGE[1], ORANGE[2], ORANGE[3])
     end
   end
@@ -290,21 +302,21 @@ local function BuildRoutes(p)
       local ready = r.prov.get() ~= nil
       if ready then
         local active = (act == r.prov)
-        r.state:SetText(active and "Found and in use." or "Found, not in use.")
+        LocText(r.state, active and "Found and in use." or "Found, not in use.")
         r.state:SetTextColor(GREEN[1], GREEN[2], GREEN[3])
         r.box:Hide()
         r.useBtn:SetShown(#avail >= 2 and not active)
       else
-        r.state:SetText("Not found or switched off.")
+        LocText(r.state, "Not found or switched off.")
         r.state:SetTextColor(ORANGE[1], ORANGE[2], ORANGE[3])
         r.box:Show()
         r.useBtn:Hide()
       end
     end
     if #avail >= 2 then
-      multiNote:SetText("Multiple route addons are active. Pick which one Grand Radar draws above, or disable extras in AddOns.")
+      LocText(multiNote, "Multiple route addons are active. Pick which one Grand Radar draws above, or disable extras in AddOns.")
     else
-      multiNote:SetText("")
+      LocText(multiNote, "")
     end
     warnChk:SetChecked(src.WarnOn())
   end
@@ -317,11 +329,11 @@ local function BuildDone(p)
   local UI = GR.Settings.UI
   PageTitle(p, "You're all set", "A few commands worth knowing.")
   local ROWS = {
-    { "/gradar", "Opens the full settings panel." },
-    { "/gradar config", "Opens the movable live settings popout." },
-    { "/gradar toggle | on | off", "Shows or hides the radar." },
-    { "/gradar unlock | lock | reset", "Moves the radar, locks it, or centers it." },
-    { "/gradar install", "Runs this setup tour again." },
+    { "/gradar", LocKey("Opens the full settings panel.") },
+    { "/gradar config", LocKey("Opens the movable live settings popout.") },
+    { "/gradar toggle | on | off", LocKey("Shows or hides the radar.") },
+    { "/gradar unlock | lock | reset", LocKey("Moves the radar, locks it, or centers it.") },
+    { "/gradar install", LocKey("Runs this setup tour again.") },
   }
   for i, r in ipairs(ROWS) do
     local y = -84 - (i - 1) * 28
@@ -356,6 +368,20 @@ local function Place(preview)
   end
 end
 
+-- Shows the step number and the wording of the forward button for the current page.
+local function UpdateNav()
+  stepText:SetText(format(L["Step %d of %d"], cur, STEPS))
+  LocText(nextBtn, cur == 1 and "Begin" or cur == STEPS and "Finish" or "Next")
+  nextBtn.Fit()
+end
+
+-- A language change updates the fixed texts by itself; the rest is worked out again here.
+GR.OnLocaleChange(function()
+  if not (frame and pages[cur]) then return end
+  UpdateNav()
+  if frame:IsShown() and pages[cur].OnOpen then pages[cur].OnOpen() end
+end)
+
 local function Go(n)
   n = math.max(1, math.min(STEPS, n))
   if pages[cur] then pages[cur]:Hide() end
@@ -375,9 +401,8 @@ local function Go(n)
     elseif i < cur then d:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.45); d:SetSize(8, 8)
     else d:SetVertexColor(0.4, 0.4, 0.4, 1); d:SetSize(8, 8) end
   end
-  stepText:SetText(format("Step %d of %d", cur, STEPS))
+  UpdateNav()
   backBtn:SetEnabled(cur > 1)
-  nextBtn:SetText(cur == 1 and "Begin" or cur == STEPS and "Finish" or "Next")
   if GR.Settings then GR.Settings.Refresh() end
 end
 
@@ -394,13 +419,14 @@ local function Build()
   if UISpecialFrames then table.insert(UISpecialFrames, "GRInstall") end
 
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", 20, -14); title:SetText("GRAND RADAR SETUP")
+  title:SetPoint("TOPLEFT", 20, -14); LocText(title, "GRAND RADAR SETUP")
   stepText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   stepText:SetPoint("TOPRIGHT", -96, -19); stepText:SetTextColor(GREY[1], GREY[2], GREY[3])
   local skip = CreateFrame("Button", nil, f)
   skip:SetSize(70, 18); skip:SetPoint("TOPRIGHT", -16, -17)
   local skipText = skip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  skipText:SetAllPoints(); skipText:SetJustifyH("RIGHT"); skipText:SetText("Skip tour"); skipText:SetTextColor(GREY[1], GREY[2], GREY[3])
+  skipText:SetAllPoints(); skipText:SetJustifyH("RIGHT"); LocText(skipText, "Skip tour"); skipText:SetTextColor(GREY[1], GREY[2], GREY[3])
+  UI.KeepFit(skipText, 70)
   skip:SetScript("OnEnter", function() skipText:SetTextColor(1, 1, 1) end)
   skip:SetScript("OnLeave", function() skipText:SetTextColor(GREY[1], GREY[2], GREY[3]) end)
   skip:SetScript("OnClick", function() f:Hide() end)
@@ -427,7 +453,7 @@ local function Build()
     GR.DB().tourDone = true
     if wasRadarOn == false and Radar.On() then Radar.SetOn(false) end
     wasRadarOn = nil
-    if not told then told = true; GR.Print("setup closed. Type /gradar install to run it again.") end
+    if not told then told = true; GR.Print(L["setup closed. Type /gradar install to run it again."]) end
   end)
   return f
 end
@@ -447,7 +473,7 @@ end
 -- /gradar install: confirms reset to first-run defaults (saved presets are kept) and opens the setup tour.
 if StaticPopupDialogs then
   StaticPopupDialogs["GR_RERUN_SETUP"] = {
-    text = "Run the Grand Radar setup again? This resets Grand Radar settings to defaults (saved presets are kept).",
+    text = "", -- set in I.Rerun, in the language in use
     button1 = ACCEPT or "OK", button2 = CANCEL or "Cancel",
     OnAccept = function()
       Radar.Reset()
@@ -462,6 +488,7 @@ end
 
 function I.Rerun()
   if StaticPopup_Show and StaticPopupDialogs and StaticPopupDialogs["GR_RERUN_SETUP"] then
+    StaticPopupDialogs["GR_RERUN_SETUP"].text = L["Run the Grand Radar setup again? This resets Grand Radar settings to defaults (saved presets are kept)."]
     StaticPopup_Show("GR_RERUN_SETUP")
   else
     GR.DB().tourDone = false

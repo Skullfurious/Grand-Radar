@@ -83,6 +83,7 @@ local function labelAt(i)
   if not fs then
     fs = mw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     local font = GameFontNormalSmall and GameFontNormalSmall.GetFont and GameFontNormalSmall:GetFont()
+    -- the names come from the client and QuestieDB, so they keep the client's font whatever language is picked
     if font then fs:SetFont(font, Marks.LABEL_SIZE, "OUTLINE") end
     fs:SetShadowOffset(1, -1)
     labels.fs[i] = fs

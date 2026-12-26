@@ -104,7 +104,7 @@ Radar.ARROWS = {
   classic = { "Interface\\AddOns\\GrandRadar\\media\\marker_classic", 1.3 },   -- a plain golden arrowhead, drawn at 512 x 512
   minimap = { "Interface\\Minimap\\MinimapArrow", 1.3 },                              -- the client's own arrow from the minimap
 }
-Radar.ARROW_NAMES = { "classic", "minimap" }   -- in the order the menu and the settings window list them
+Radar.ARROW_NAMES = { GN.LocKey("classic"), GN.LocKey("minimap") }   -- in the order the menu and the settings window list them
 Radar.CONE = "Interface\\AddOns\\GrandRadar\\media\\radar_cone"
 
 local function opts() return GN.DB().opts end
@@ -168,7 +168,7 @@ function Radar.Set(name, v)
   local spec = Radar.NUMBERS[name]
   if not spec then return false, "no such setting" end
   if type(v) == "string" then v = tonumber(v) end
-  if type(v) ~= "number" or not GN.Finite(v) then return false, "not a number" end
+  if type(v) ~= "number" or not GN.Finite(v) then return false, GN.LocKey("not a number") end
   v = max(spec[2], min(spec[3], v))
   v = floor(v * 10 ^ spec[5] + 0.5) / 10 ^ spec[5]
   opts()[spec[1]] = v ~= spec[4] and v or nil
@@ -216,6 +216,7 @@ function Radar.Defaults()
   opts().radarGivers, opts().radarObjectives, opts().radarServices, opts().radarNames = nil, nil, nil, nil
   opts().radarTheme, opts().radarThemeMatch = nil, nil
   if GN.Themes then GN.Themes.Apply() end
+  GN.ThemeKit.Rejoin() -- while the Grand addons match, a reset keeps their theme
   pan[1], pan[2] = 0, 0
   if Radar.ApplyLive then Radar.ApplyLive() end
   if Radar.ApplyFade then Radar.ApplyFade() end
@@ -258,16 +259,16 @@ end
 -- "balanced" (the default: every second plain contour and street line, and none of the walls of other floors shorter than 2 yards) or
 -- "full" (everything). The walls on the main level and the edges of the ground are always whole (see
 -- Source.Lines). The names, in the order the cycle button goes through them.
-Radar.DETAILS = { "light", "balanced", "full" }
+Radar.DETAILS = { GN.LocKey("light"), GN.LocKey("balanced"), GN.LocKey("full") }
 function Radar.Detail()
   local d = opts().radarDetail
   return (d == "full" or d == "light") and d or "balanced"
 end
 -- Chooses the detail by name. Returns the one in force, or false and a reason for a name that is not one. The cells are laid out again when it changes.
 function Radar.SetDetail(name)
-  if type(name) ~= "string" then return false, "no such detail" end
+  if type(name) ~= "string" then return false, GN.LocKey("no such detail") end
   name = name:lower()
-  if name ~= "balanced" and name ~= "full" and name ~= "light" then return false, "no such detail" end
+  if name ~= "balanced" and name ~= "full" and name ~= "light" then return false, GN.LocKey("no such detail") end
   opts().radarDetail = name ~= "balanced" and name or nil
   if Radar.OnSet then Radar.OnSet("detail") end
   return Radar.Detail()
@@ -288,7 +289,7 @@ function Radar.ArrowStyle()
 end
 -- Chooses the picture of your arrow by name. Returns the one in force, or false and a reason for a name that is not one.
 function Radar.SetArrowStyle(name)
-  if type(name) ~= "string" or not Radar.ARROWS[name:lower()] then return false, "no such arrow" end
+  if type(name) ~= "string" or not Radar.ARROWS[name:lower()] then return false, GN.LocKey("no such arrow") end
   name = name:lower()
   opts().radarArrowStyle = name ~= "classic" and name or nil
   if Radar.ApplyLive then Radar.ApplyLive() end
@@ -1131,7 +1132,7 @@ function Radar.ApplyLive()
   end
   frame:EnableMouse(unlocked)
   frame.box:SetShown(unlocked)
-  frame.label:SetText(unlocked and "radar: drag me with the left button, then /gradar lock" or "")
+  GN.LocText(frame.label, unlocked and "radar: drag me with the left button, then /gradar lock" or "")
   frame:SetShown(want or leaving ~= nil)
   for _, list in ipairs({ cells, old and old.cells or {} }) do
     for _, cell in pairs(list) do

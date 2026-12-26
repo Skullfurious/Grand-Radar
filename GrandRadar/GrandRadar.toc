@@ -1,13 +1,32 @@
 ## Interface: 16001
 ## Title: Grand Radar
 ## Notes: See-through vector overlay map over the game view (walls, ground edges, contours, quest & service marks, optional Grand Navigator route display). /gradar opens settings.
+## Notes-deDE: Durchsichtige Vektorkarte über der Spielansicht (Wände, Geländekanten, Höhenlinien, Quest- und Dienstmarkierungen, optional Routen aus Grand Navigator). /gradar öffnet die Einstellungen.
+## Notes-esES: Mapa vectorial transparente sobre la vista del juego (muros, bordes del terreno, curvas de nivel, marcas de misiones y servicios, rutas de Grand Navigator opcionales). /gradar abre los ajustes.
+## Notes-frFR: Carte vectorielle transparente par-dessus la vue du jeu (murs, bords du terrain, courbes de niveau, repères de quêtes et de services, itinéraires de Grand Navigator en option). /gradar ouvre les réglages.
+## Notes-koKR: 게임 화면 위에 겹쳐 표시되는 투명 벡터 지도 (벽, 지면 경계, 등고선, 퀘스트 및 서비스 표시, 선택 사항으로 Grand Navigator 경로 표시). /gradar 명령어로 설정을 엽니다.
+## Notes-ptBR: Mapa vetorial transparente sobre a visão do jogo (paredes, bordas do terreno, curvas de nível, marcas de missões e serviços, rotas do Grand Navigator opcionais). /gradar abre as configurações.
+## Notes-ruRU: Прозрачная векторная карта поверх игрового экрана (стены, границы местности, контуры рельефа, метки заданий и услуг, по желанию маршруты Grand Navigator). /gradar открывает настройки.
+## Notes-zhCN: 叠加在游戏画面上的透明矢量地图（墙壁、地面边缘、等高线、任务与服务标记，可选显示 Grand Navigator 路线）。输入 /gradar 打开设置。
+## Notes-zhTW: 疊加在遊戲畫面上的透明向量地圖（牆壁、地面邊緣、等高線、任務與服務標記，可選擇顯示 Grand Navigator 路線）。輸入 /gradar 開啟設定。
 ## Category: Grand Radar
 ## Author: skullfurious
 ## Version: 1.0.1
 ## SavedVariables: GrandRadarDB
-## OptionalDeps: GrandNavigator, ShortestPathForever, Pathlab, Polestar, QuestieDB, GrandCompassHUD
+## OptionalDeps: GrandCreatorKit, GrandNavigator, ShortestPathForever, Pathlab, Polestar, QuestieDB, GrandCompassHUD
 ## IconTexture: Interface\AddOns\GrandRadar\media\icon
 
+Locales\Setup.lua
+Locales\Locale.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\frFR.lua
+Locales\koKR.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+ThemeKit.lua
 Core.lua
 Atlas.lua
 AtlasRegions.lua

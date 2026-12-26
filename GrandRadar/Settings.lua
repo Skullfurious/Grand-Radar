@@ -6,6 +6,7 @@
 local GR = GrandRadar
 local Radar = GR.Radar
 local format, floor = string.format, math.floor
+local L, LocKey, LocText = GR.L, GR.LocKey, GR.LocText
 
 local S = {}
 GR.Settings = S
@@ -21,7 +22,7 @@ local PRESET_KEYS = {
   "props", "roads", "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow",
   "cone", "coneSize", "decay", "budget", "recenter",
 }
-local BUILTIN_ORDER = { "Default", "Balanced", "Minimal", "High Contrast", "City Detail" }
+local BUILTIN_ORDER = { LocKey("Default"), LocKey("Balanced"), LocKey("Minimal"), LocKey("High Contrast"), LocKey("City Detail") }
 local BUILTINS = {
   Default = {
     scale = 3.11, size = 550, alpha = 0.95, route = 0.65, routeSize = 0.7, backdrop = 0.15, fill = 0.4,
@@ -84,6 +85,12 @@ end
 
 function S.IsBuiltin(name) return BUILTINS[name] ~= nil end
 
+-- The name shown for a preset: a built-in one is translated, a saved one is shown as typed.
+function S.PresetLabel(name)
+  if S.IsBuiltin(name) and not GR.DB().presets[name] then return L[name] end
+  return name
+end
+
 function S.MatchPreset()
   for _, name in ipairs(S.UserPresetNames()) do
     if matchesPreset(GR.DB().presets[name]) then return name end
@@ -143,16 +150,36 @@ function S.Refresh()
     if not ok then GR.Fail("settings refresh", err) end
   end
 end
+GR.OnLocaleChange(function() S.Refresh() end)
+
+-- Shrinks a translated text that is wider than `room` pixels. The layout was made for English, which keeps its size.
+local function FitText(fs, room)
+  if not (fs and fs.SetTextScale) then return end
+  fs:SetTextScale(1)
+  if GR.CurrentLocale() == "enUS" then return end
+  local w = (fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs)
+  if GR.GoodNumber(w) and w > room then fs:SetTextScale(math.max(0.7, room / w)) end
+end
+
+-- Fits a text that never changes by itself, now and after every language change.
+local function KeepFit(fs, room)
+  FitText(fs, room)
+  GR.OnLocaleChange(function() FitText(fs, room) end)
+end
 
 -- Grand Compass HUD widget primitives --------------------------------------------------------------------------------------------
-local function Label(parent, text, x, y, template)
+-- The texts given to these are English keys: they translate them, and again when the language changes.
+local PREV, NEXT = "<", ">" -- step button faces, the same in every language
+
+local function Label(parent, text, x, y, template, room)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
-  fs:SetPoint("TOPLEFT", x, y); fs:SetText(text); fs:SetJustifyH("LEFT")
+  fs:SetPoint("TOPLEFT", x, y); LocText(fs, text); fs:SetJustifyH("LEFT")
+  if room then KeepFit(fs, room) end
   return fs
 end
 
 local function Header(parent, text, x, y, w)
-  Label(parent, text, x, y, "GameFontNormalLarge")
+  Label(parent, text, x, y, "GameFontNormalLarge", w)
   local line = parent:CreateTexture(nil, "ARTWORK")
   line:SetPoint("TOPLEFT", x, y - 22); line:SetSize(w, 1); line:SetColorTexture(unpack(RULE))
 end
@@ -161,14 +188,14 @@ local function HoverTip(w, title, body, anchor)
   w:SetScript("OnEnter", GR.Guard("settings tip", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, anchor or "ANCHOR_RIGHT")
-    GameTooltip:SetText(title, 1, 1, 1)
-    if body then GameTooltip:AddLine(body, 0.8, 0.8, 0.8, true) end
+    GameTooltip:SetText(L[title], 1, 1, 1)
+    if body then GameTooltip:AddLine(L[body], 0.8, 0.8, 0.8, true) end
     GameTooltip:Show()
   end))
   w:SetScript("OnLeave", GR.Guard("settings tip", function() if GameTooltip then GameTooltip:Hide() end end))
 end
 
-local function Check(parent, text, x, y, get, set, tipTitle, tipBody, hit)
+local function Check(parent, text, x, y, get, set, tipTitle, tipBody, hit, room)
   local b = CreateFrame("CheckButton", nil, parent)
   b:SetSize(18, 18); b:SetPoint("TOPLEFT", x + 2, y - 2)
   local border = b:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -177,9 +204,15 @@ local function Check(parent, text, x, y, get, set, tipTitle, tipBody, hit)
   b:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
   b:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight", "ADD")
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  fs:SetPoint("LEFT", b, "RIGHT", 6, 0); fs:SetText(text)
+  fs:SetPoint("LEFT", b, "RIGHT", 6, 0); LocText(fs, text)
   b.label = fs
-  b:SetHitRectInsets(0, -(hit or ((fs.GetStringWidth and fs:GetStringWidth() or 120) + 6)), 0, 0)
+  -- the label counts as part of the box, so the clickable area follows its width
+  local function fit()
+    if room then FitText(fs, room) end
+    b:SetHitRectInsets(0, -(hit or ((fs.GetStringWidth and fs:GetStringWidth() or 120) + 6)), 0, 0)
+  end
+  fit()
+  GR.OnLocaleChange(fit)
   b:SetScript("OnClick", GR.Guard("settings", function(self) set(self:GetChecked() and true or false); S.Refresh() end))
   refreshers[#refreshers + 1] = function() b:SetChecked(get() and true or false) end
   if tipTitle then HoverTip(b, tipTitle, tipBody, "ANCHOR_RIGHT") end
@@ -188,7 +221,11 @@ end
 
 local function Button(parent, text, x, y, w, fn, tipTitle, tipBody, anchor)
   local btn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-  btn:SetSize(w, 24); btn:SetPoint("TOPLEFT", x, y); btn:SetText(text)
+  btn:SetSize(w, 24); btn:SetPoint("TOPLEFT", x, y); LocText(btn, text)
+  -- Fits the button's text again; call it after changing the text.
+  function btn.Fit() FitText(btn:GetFontString(), w - 12) end
+  btn.Fit()
+  GR.OnLocaleChange(btn.Fit)
   btn:SetScript("OnClick", GR.Guard("settings", function(self) fn(self); S.Refresh() end))
   if tipTitle then HoverTip(btn, tipTitle, tipBody, anchor or "ANCHOR_RIGHT") end
   return btn
@@ -202,9 +239,10 @@ local function Slider(parent, text, x, y, width, minv, maxv, step, get, set, fmt
   if compact then
     local lbl = Label(parent, text, x, y - 3, "GameFontHighlightSmall")
     lbl:SetWidth(labelW or 106); lbl:SetWordWrap(false)
+    KeepFit(lbl, labelW or 106)
     s:SetPoint("TOPLEFT", x + (labelW or 106) + 4, y - 3)
   else
-    Label(parent, text, x, y, "GameFontNormal")
+    Label(parent, text, x, y, "GameFontNormal", width + 56)
     s:SetPoint("TOPLEFT", x, y - 20)
   end
   local track = s:CreateTexture(nil, "BACKGROUND")
@@ -233,8 +271,8 @@ local function Slider(parent, text, x, y, width, minv, maxv, step, get, set, fmt
     setBorder(GOLD)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine("Click To Type A Value", 1, 1, 1)
-    if default ~= nil then GameTooltip:AddLine("Default: " .. fmt(default), 0.7, 0.7, 0.7) end
+    GameTooltip:AddLine(L["Click To Type A Value"], 1, 1, 1)
+    if default ~= nil then GameTooltip:AddLine(format(L["Default: %s"], fmt(default)), 0.7, 0.7, 0.7) end
     GameTooltip:Show()
   end))
   box:SetScript("OnLeave", GR.Guard("settings tip", function()
@@ -328,7 +366,7 @@ local function ShowDialog(opts)
   f.onYes = opts.onYes
   f.pendingOverwrite = nil
   f.err:SetText("")
-  f.yes:SetText(opts.yes or "OK")
+  f.yes:SetText(opts.yes or L["OK"]); f.yes.Fit()
   local h = 14 + (f.text.GetStringHeight and f.text:GetStringHeight() or 18) + 10 + 16 + 24 + 14
   if opts.edit then f.edit:Show(); f.edit:SetText(opts.default or ""); h = h + 42 else f.edit:Hide() end
   f:SetHeight(h); f:Show()
@@ -376,7 +414,7 @@ local function ListDropdown(parent, x, y, width, getLabel, getItems, onPick, pop
         r:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
         r.sel = r:CreateTexture(nil, "BACKGROUND"); r.sel:SetAllPoints(); r.sel:SetColorTexture(1, 0.82, 0, 0.15)
         r.fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        r.fs:SetPoint("LEFT", 6, 0); r.fs:SetPoint("RIGHT", -6, 0); r.fs:SetJustifyH("LEFT")
+        r.fs:SetPoint("LEFT", 6, 0); r.fs:SetPoint("RIGHT", -6, 0); r.fs:SetJustifyH("LEFT"); r.fs:SetWordWrap(false)
         r:SetScript("OnClick", GR.Guard("settings", function(self)
           if self.isHeader then return end
           onPick(self.val); popup:Hide(); S.Refresh()
@@ -411,6 +449,19 @@ local function ListDropdown(parent, x, y, width, getLabel, getItems, onPick, pop
   return btn, popup, update
 end
 
+-- The language list, used by the settings windows and the setup tour. Picking one changes open windows at once.
+local function LanguageDropdown(parent, x, y, w, popupName, anchor)
+  local btn, popup = ListDropdown(parent, x, y, w, GR.LanguageLabel,
+    function()
+      local now, items = GR.DB().opts.language or "auto", GR.LanguageList()
+      for _, item in ipairs(items) do item.selected = item.value == now end
+      return items
+    end,
+    GR.SetLanguage, popupName, 210)
+  HoverTip(btn, "Language", "The language of Grand Radar's own labels, tooltips, and messages. Automatic follows your game client. Presets you saved keep the names you typed.", anchor)
+  return btn, popup
+end
+
 -- Value formatters matching Grand Compass HUD.
 local function Plain(v) return format("%d", floor(v + 0.5)) end
 local function Dec1(v) return format("%.1f", v) end
@@ -419,30 +470,30 @@ local function Pct(v) return format("%d%%", floor(v * 100 + 0.5)) end
 local function Px(v) return format("%d px", floor(v + 0.5)) end
 
 local TIPS = {
-  scale = "Pixels per yard. Larger zooms in. Mouse wheel while holding the radar key zooms too.",
-  size = "Width and height of the radar in pixels. Applied briefly after dragging stops.",
-  alpha = "Overall opacity of the whole radar: terrain, route, icons, labels, arrow, cone, and backdrop. Multiplies each of their own sliders.",
-  route = "Opacity of the active route line and destination X.",
-  routeSize = "Thickness multiplier for the route line and dots.",
-  budget = "Maximum line pieces laid out at once (client limit is ~16,000).",
-  recenter = "Seconds before a dragged view glides back onto you (0 = never).",
-  decay = "Seconds the shatter/fade animation lasts when hiding (0 = instant).",
-  backdrop = "Dark blue contrast plate behind the map (0% = off).",
-  fill = "Soft fill over unwalkable terrain and buildings (0% = off).",
-  walls = "Main-level building walls and cliff/water edges (0% = off).",
-  floors = "Upper-floor, cellar, and rooftop walls (0% = off).",
-  props = "Trees, tents, rocks, and other solid objects you cannot walk through (0% = off).",
-  roads = "Edges of roads and paths painted on the ground (0% = off).",
-  contours = "Terrain elevation contour lines every 4 yards (0% = off).",
-  streets = "Street contour lines every 2 yards (0% = off).",
-  wallWidth = "Width of wall lines in pixels at base scale.",
-  lineWidth = "Width of contour lines in pixels at base scale.",
-  player = "Opacity of your player arrow.",
-  arrow = "Size of your player arrow in pixels.",
-  cone = "Opacity of the forward vision cone (0% = off).",
-  coneSize = "Reach of the forward vision cone in pixels.",
-  icons = "Opacity of quest and service icons (0% = off).",
-  labels = "Opacity of names beside icons (0% = off).",
+  scale = LocKey("Pixels per yard. Larger zooms in. Mouse wheel while holding the radar key zooms too."),
+  size = LocKey("Width and height of the radar in pixels. Applied briefly after dragging stops."),
+  alpha = LocKey("Overall opacity of the whole radar: terrain, route, icons, labels, arrow, cone, and backdrop. Multiplies each of their own sliders."),
+  route = LocKey("Opacity of the active route line and destination X."),
+  routeSize = LocKey("Thickness multiplier for the route line and dots."),
+  budget = LocKey("Maximum line pieces laid out at once (client limit is ~16,000)."),
+  recenter = LocKey("Seconds before a dragged view glides back onto you (0 = never)."),
+  decay = LocKey("Seconds the shatter/fade animation lasts when hiding (0 = instant)."),
+  backdrop = LocKey("Dark blue contrast plate behind the map (0% = off)."),
+  fill = LocKey("Soft fill over unwalkable terrain and buildings (0% = off)."),
+  walls = LocKey("Main-level building walls and cliff/water edges (0% = off)."),
+  floors = LocKey("Upper-floor, cellar, and rooftop walls (0% = off)."),
+  props = LocKey("Trees, tents, rocks, and other solid objects you cannot walk through (0% = off)."),
+  roads = LocKey("Edges of roads and paths painted on the ground (0% = off)."),
+  contours = LocKey("Terrain elevation contour lines every 4 yards (0% = off)."),
+  streets = LocKey("Street contour lines every 2 yards (0% = off)."),
+  wallWidth = LocKey("Width of wall lines in pixels at base scale."),
+  lineWidth = LocKey("Width of contour lines in pixels at base scale."),
+  player = LocKey("Opacity of your player arrow."),
+  arrow = LocKey("Size of your player arrow in pixels."),
+  cone = LocKey("Opacity of the forward vision cone (0% = off)."),
+  coneSize = LocKey("Reach of the forward vision cone in pixels."),
+  icons = LocKey("Opacity of quest and service icons (0% = off)."),
+  labels = LocKey("Opacity of names beside icons (0% = off)."),
 }
 
 -- Hotkey button: click, then press the new key. Right-click clears the binding.
@@ -465,9 +516,10 @@ local function HotkeyButton(parent, x, y, w)
     "Click, then press a key, key combination, middle or side mouse button. Esc cancels. Right-click clears. Applies to the key binding set this character uses.", "ANCHOR_TOP")
 
   local function show()
-    if capturing then btn:SetText("Press a key (Esc cancels)"); return end
+    if capturing then btn:SetText(L["Press a key (Esc cancels)"]); btn.Fit(); return end
     local key = GR.Keys.Current()
-    btn:SetText("Hotkey: " .. (key and keyLabel(key) or "not set"))
+    btn:SetText(key and format(L["Hotkey: %s"], keyLabel(key)) or L["Hotkey: not set"])
+    btn.Fit()
   end
 
   local function stop()
@@ -479,7 +531,7 @@ local function HotkeyButton(parent, x, y, w)
 
   local function apply(key)
     local ok, why = GR.Keys.SetKey(key)
-    if not ok then GR.Print(why == "combat" and "the hotkey cannot be changed in combat" or "the game refused that key") end
+    if not ok then GR.Print(why == "combat" and L["the hotkey cannot be changed in combat"] or L["the game refused that key"]) end
     S.Refresh()
   end
 
@@ -488,8 +540,8 @@ local function HotkeyButton(parent, x, y, w)
     local owner = GR.Keys.Owner(key)
     if not owner then apply(key); return end
     ShowDialog({
-      text = keyLabel(key) .. " is used by " .. tostring(GR.Global("BINDING_NAME_" .. owner) or owner) .. ". Use it for the radar instead?",
-      yes = "Replace",
+      text = format(L["%s is used by %s. Use it for the radar instead?"], keyLabel(key), tostring(GR.Global("BINDING_NAME_" .. owner) or owner)),
+      yes = L["Replace"],
       onYes = function() apply(key) end,
     })
   end
@@ -502,7 +554,7 @@ local function HotkeyButton(parent, x, y, w)
       return
     end
     local combat = GR.Global("InCombatLockdown")
-    if combat and combat() then GR.Print("the hotkey cannot be changed in combat"); return end
+    if combat and combat() then GR.Print(L["the hotkey cannot be changed in combat"]); return end
     if button == "RightButton" then apply(nil); return end
     capturing = true
     btn:EnableKeyboard(true)
@@ -530,30 +582,40 @@ S.UI = {
   BORDER = BORDER, RULE = RULE, GOLD = GOLD,
   Label = Label, Check = Check, Button = Button,
   Dropdown = ListDropdown, Tip = HoverTip, HotkeyButton = HotkeyButton,
+  LanguageDropdown = LanguageDropdown, FitText = FitText, KeepFit = KeepFit, PREV = PREV, NEXT = NEXT,
 }
 
 -- Shared body builder: renders the exact 3-column Compass-style settings layout into `panel` (Canvas or Floating Popout).
 local function buildBody(panel, isFloat)
   local ROW = 24
-  Label(panel, "Grand Radar", 16, -14, "GameFontNormalHuge")
-  Check(panel, "Match Compass HUD Theme", 16, -42,
-    function() return GR.Themes.Matching() end, function(v) GR.Themes.SetMatch(v) end,
-    "Match Compass HUD Theme", "Colors follow whatever Grand Compass HUD is showing, including its Daylight mode. If Compass HUD is not loaded, the theme picked here is used.")
+  Label(panel, S.NAME, 16, -14, "GameFontNormalHuge")
+  local link = Check(panel, "Match All Grand Addons", 16, -42,
+    function() return GR.ThemeKit.Linked() end, function(v) GR.ThemeKit.SetLinked(v) end, nil, nil, nil, 192)
+  link:SetScript("OnEnter", GR.Guard("settings tip", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L["Match All Grand Addons"], 1, 1, 1)
+    GameTooltip:AddLine(GR.ThemeKit.LinkHelp(), 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end))
+  link:SetScript("OnLeave", GR.Guard("settings tip", function() if GameTooltip then GameTooltip:Hide() end end))
+  -- Between the title and the Preset bar
+  local _, langPopup = LanguageDropdown(panel, 154, -12, 130, isFloat and "GRLanguagePopupFloat" or "GRLanguagePopup", "ANCHOR_BOTTOM")
 
   -- Top-right Preset selector bar: < (290), dropdown (316, w=150), > (468), Save (498), Delete (558)
   local presetBtn, presetPopup, presetUpdate
   presetBtn, presetPopup, presetUpdate = ListDropdown(panel, 316, -12, 150,
-    function() return S.MatchPreset() or "Custom (Unsaved)" end,
+    function() local name = S.MatchPreset(); return name and S.PresetLabel(name) or L["Custom (Unsaved)"] end,
     function()
       local match = S.MatchPreset()
       local items = {}
       local user = S.UserPresetNames()
       if #user > 0 then
-        items[#items + 1] = { text = "Saved", header = true }
+        items[#items + 1] = { text = L["Saved"], header = true }
         for _, n in ipairs(user) do items[#items + 1] = { text = n, value = n, selected = (n == match) } end
       end
-      items[#items + 1] = { text = "Built-In", header = true }
-      for _, n in ipairs(BUILTIN_ORDER) do items[#items + 1] = { text = n, value = n, selected = (n == match) } end
+      items[#items + 1] = { text = L["Built-In"], header = true }
+      for _, n in ipairs(BUILTIN_ORDER) do items[#items + 1] = { text = L[n], value = n, selected = (n == match) } end
       return items
     end,
     function(name) S.ApplyPreset(name) end,
@@ -569,21 +631,21 @@ local function buildBody(panel, isFloat)
     if idx == 0 then idx = (dir > 0) and 0 or 1 end
     S.ApplyPreset(all[(idx - 1 + dir) % #all + 1])
   end
-  Button(panel, "<", 290, -12, 24, function() StepPreset(-1) end, "Previous Preset", "Applies the previous radar preset.", "ANCHOR_BOTTOM")
-  Button(panel, ">", 468, -12, 24, function() StepPreset(1) end, "Next Preset", "Applies the next radar preset.", "ANCHOR_BOTTOM")
+  Button(panel, PREV, 290, -12, 24, function() StepPreset(-1) end, "Previous Preset", "Applies the previous radar preset.", "ANCHOR_BOTTOM")
+  Button(panel, NEXT, 468, -12, 24, function() StepPreset(1) end, "Next Preset", "Applies the next radar preset.", "ANCHOR_BOTTOM")
 
   local saveBtn = Button(panel, "Save", 498, -12, 56, function()
     if S.MatchPreset() then return end
     ShowDialog({
-      text = "Name your new radar preset:", edit = true, default = "", yes = "Save",
+      text = L["Name your new radar preset:"], edit = true, default = "", yes = L["Save"],
       onYes = function(name)
         name = (name or ""):match("^%s*(.-)%s*$")
-        if name == "" then return "Enter a name." end
-        if S.IsBuiltin(name) then return "That name belongs to a built-in preset." end
+        if name == "" then return L["Enter a name."] end
+        if S.IsBuiltin(name) then return L["That name belongs to a built-in preset."] end
         local f = GetDialog()
         if GR.DB().presets[name] and f.pendingOverwrite ~= name then
           f.pendingOverwrite = name
-          return "A preset with that name exists. Press Save again to overwrite it."
+          return L["A preset with that name exists. Press Save again to overwrite it."]
         end
         S.SavePreset(name)
       end,
@@ -594,13 +656,13 @@ local function buildBody(panel, isFloat)
     local name = S.MatchPreset()
     if not name or S.IsBuiltin(name) then return end
     ShowDialog({
-      text = 'Delete preset "' .. name .. '"?', yes = "Delete",
+      text = format(L['Delete preset "%s"?'], name), yes = L["Delete"],
       onYes = function() S.DeletePreset(name) end,
     })
   end, "Delete Preset", "Deletes the selected saved preset. Built-in presets cannot be deleted.", "ANCHOR_BOTTOM")
 
   -- Second row: Theme selector bar matching Preset bar width and < / > buttons (290, 316 w=150, 468)
-  Label(panel, "Theme", 242, -45, "GameFontNormal")
+  Label(panel, "Theme", 242, -45, "GameFontNormal", 46)
   local themeBtn, themePopup = ListDropdown(panel, 316, -40, 150,
     function()
       return GR.Themes.Label(GR.Themes.Current())
@@ -624,11 +686,22 @@ local function buildBody(panel, isFloat)
     for i, n in ipairs(all) do if n == cur then idx = i; break end end
     GR.Themes.Select(all[(idx - 1 + dir) % #all + 1])
   end
-  Button(panel, "<", 290, -40, 24, function() StepTheme(-1) end, "Previous Theme", "Applies the previous color theme.", "ANCHOR_BOTTOM")
-  Button(panel, ">", 468, -40, 24, function() StepTheme(1) end, "Next Theme", "Applies the next color theme.", "ANCHOR_BOTTOM")
+  Button(panel, PREV, 290, -40, 24, function() StepTheme(-1) end, "Previous Theme", "Applies the previous color theme.", "ANCHOR_BOTTOM")
+  Button(panel, NEXT, 468, -40, 24, function() StepTheme(1) end, "Next Theme", "Applies the next color theme.", "ANCHOR_BOTTOM")
 
+  local create = Button(panel, "Create", 498, -40, isFloat and 120 or 56, function()
+    GR.ThemeKit.OpenCreator(GR.Themes.Current())
+  end)
+  create:SetScript("OnEnter", GR.Guard("settings tip", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText(L["Create Themes"], 1, 1, 1)
+    GameTooltip:AddLine(GR.ThemeKit.CreateHelp(), 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end))
+  create:SetScript("OnLeave", GR.Guard("settings tip", function() if GameTooltip then GameTooltip:Hide() end end))
   if not isFloat then
-    Button(panel, "Live Popout...", 498, -40, 120, function() S.ToggleFloat() end,
+    Button(panel, "Live Popout...", 558, -40, 90, function() S.ToggleFloat() end,
       "Live Popout Window", "Opens a movable floating copy of this settings window so you can watch the radar live while adjusting sliders.", "ANCHOR_BOTTOM")
   end
 
@@ -663,16 +736,16 @@ local function buildBody(panel, isFloat)
   -- Route API selector (supports Grand Navigator by default, Shortest Path Forever, PathLab, Polestar)
   local routeLabel = Label(panel, "Route API", ax, -549, "GameFontNormal")
   local routeBtn, routePopup = ListDropdown(panel, ax + 68, -544, 128,
-    function() return GR.RadarSource and GR.RadarSource.ActiveLabel() or "None" end,
+    function() return GR.RadarSource and GR.RadarSource.ActiveLabel() or L["None"] end,
     function()
       local src = GR.RadarSource
       local choice = src and src.Choice() or "auto"
-      local items = { { text = "Auto (GN first)", value = "auto", selected = choice == "auto" } }
+      local items = { { text = L["Auto (GN first)"], value = "auto", selected = choice == "auto" } }
       for _, p in ipairs(src and src.PROVIDERS or {}) do
         local ready = p.get() ~= nil
-        items[#items + 1] = { text = p.label .. (ready and "" or " (off)"), value = p.id, selected = choice == p.id }
+        items[#items + 1] = { text = ready and p.label or format(L["%s (off)"], p.label), value = p.id, selected = choice == p.id }
       end
-      items[#items + 1] = { text = "Off", value = "off", selected = choice == "off" }
+      items[#items + 1] = { text = L["Off"], value = "off", selected = choice == "off" }
       return items
     end,
     function(id) if GR.RadarSource then GR.RadarSource.SetChoice(id) end end,
@@ -680,17 +753,17 @@ local function buildBody(panel, isFloat)
   routeBtn:SetScript("OnEnter", GR.Guard("settings tip", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Route API", 1, 1, 1)
-    GameTooltip:AddLine("Selects which navigation addon draws routes on the radar. Auto uses Grand Navigator first, then Shortest Path Forever, PathLab, or Polestar.", 0.8, 0.8, 0.8, true)
+    GameTooltip:SetText(L["Route API"], 1, 1, 1)
+    GameTooltip:AddLine(L["Selects which navigation addon draws routes on the radar. Auto uses Grand Navigator first, then Shortest Path Forever, PathLab, or Polestar."], 0.8, 0.8, 0.8, true)
     local avail = GR.RadarSource and GR.RadarSource.Available() or {}
     if #avail >= 2 then
       local names = {}
       for _, p in ipairs(avail) do names[#names + 1] = p.label end
-      GameTooltip:AddLine("Warning: multiple route addons detected (" .. table.concat(names, ", ") .. "). Pick one here or disable extras.", 1, 0.7, 0.3, true)
+      GameTooltip:AddLine(format(L["Warning: multiple route addons detected (%s). Pick one here or disable extras."], table.concat(names, ", ")), 1, 0.7, 0.3, true)
     elseif #avail == 1 then
-      GameTooltip:AddLine("Detected: " .. avail[1].label, 0.4, 0.9, 0.4, true)
+      GameTooltip:AddLine(format(L["Detected: %s"], avail[1].label), 0.4, 0.9, 0.4, true)
     else
-      GameTooltip:AddLine("No supported route addon detected.", 0.65, 0.65, 0.65, true)
+      GameTooltip:AddLine(L["No supported route addon detected."], 0.65, 0.65, 0.65, true)
     end
     GameTooltip:Show()
   end))
@@ -698,12 +771,13 @@ local function buildBody(panel, isFloat)
   refreshers[#refreshers + 1] = function()
     local avail = GR.RadarSource and GR.RadarSource.Available() or {}
     if #avail >= 2 then
-      routeLabel:SetText("Route (!)")
+      LocText(routeLabel, "Route (!)")
       routeLabel:SetTextColor(1, 0.7, 0.3)
     else
-      routeLabel:SetText("Route API")
+      LocText(routeLabel, "Route API")
       routeLabel:SetTextColor(1, 0.82, 0)
     end
+    FitText(routeLabel, 64)
   end
 
   -- Column B (bx = 228, width 170): Display & Marks -------------------------------------------------------------------------------
@@ -711,7 +785,7 @@ local function buildBody(panel, isFloat)
   Header(panel, "Display", bx, -72, 170)
   y = -108
   local function Ck(text, get, set, tipTitle, tipBody)
-    Check(panel, text, bx, y, get, set, tipTitle, tipBody, 148)
+    Check(panel, text, bx, y, get, set, tipTitle, tipBody, 148, 150)
     y = y - ROW
   end
   Ck("Show Radar", function() return Radar.On() end, function(v) Radar.SetOn(v) end, "Show Radar", "Shows the see-through vector map over the game view. Set the key with the Hotkey button.")
@@ -743,14 +817,14 @@ local function buildBody(panel, isFloat)
       local cur, idx = get(), 1
       for i, v in ipairs(list) do if v == cur then idx = i break end end
       set(list[idx % #list + 1])
-    end, tipTitle, tipBody .. " Click to cycle.")
-    refreshers[#refreshers + 1] = function() btn:SetText(fmtLabel(get())) end
+    end, tipTitle, tipBody)
+    refreshers[#refreshers + 1] = function() btn:SetText(fmtLabel(get())); btn.Fit() end
     y = y - 28
   end
   Cycler(Radar.ARROW_NAMES, function() return Radar.ArrowStyle() end, function(v) Radar.SetArrowStyle(v) end,
-    function(v) return "Arrow: " .. tostring(v) end, "Player Arrow Style", "Golden arrowhead (classic) or Blizzard's minimap arrow.")
+    function(v) return format(L["Arrow: %s"], L[v]) end, "Player Arrow Style", "Golden arrowhead (classic) or Blizzard's minimap arrow. Click to cycle.")
   Cycler(Radar.DETAILS, function() return Radar.Detail() end, function(v) Radar.SetDetail(v) end,
-    function(v) return "Detail: " .. tostring(v) end, "Line Detail", "Balanced thins faint contours; Light hides plain contours; Full draws everything.")
+    function(v) return format(L["Detail: %s"], L[v]) end, "Line Detail", "Balanced thins faint contours; Light hides plain contours; Full draws everything. Click to cycle.")
 
   -- Column C (cx = 412, width 232): Layers & Player/Icons -------------------------------------------------------------------------
   local cx = 412
@@ -793,7 +867,7 @@ local function buildBody(panel, isFloat)
     "Center Radar", "Returns the radar to the center of the screen and recenters the view.", "ANCHOR_TOP")
   Button(panel, "Rebuild Map", 134, -588, 112, function() Radar.Rebuild() end,
     "Rebuild Map", "Clears all laid-out cells and redraws the radar from scratch.", "ANCHOR_TOP")
-  Button(panel, "Diagnostics", 252, -588, 112, function() GR.ShowText("Grand Radar Diagnostics (Ctrl+A, Ctrl+C to copy)", Radar.Diagnose()) end,
+  Button(panel, "Diagnostics", 252, -588, 112, function() GR.ShowText(L["Grand Radar Diagnostics (Ctrl+A, Ctrl+C to copy)"], Radar.Diagnose()) end,
     "Diagnostics", "Opens a copyable diagnostics report of settings, cells, memory, and errors.", "ANCHOR_TOP")
   Button(panel, "Reset Layers", 370, -588, 122, function() S.ResetLayers() end,
     "Reset Layers", "Resets layer opacities, line widths, arrow, cone, and icon sliders to defaults.", "ANCHOR_TOP")
@@ -804,6 +878,7 @@ local function buildBody(panel, isFloat)
   panel:SetScript("OnHide", function()
     if presetPopup then presetPopup:Hide() end
     themePopup:Hide()
+    langPopup:Hide()
     if routePopup then routePopup:Hide() end
     if dialog then dialog:Hide() end
   end)

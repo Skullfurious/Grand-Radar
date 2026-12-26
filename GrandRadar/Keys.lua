@@ -4,9 +4,16 @@ local GR = GrandRadar
 local Keys = {}
 GR.Keys = Keys
 
-BINDING_NAME_GRANDRADAR_TOGGLE = "Grand Radar: show or hide (hold: wheel zooms, left-drag pans)"
-BINDING_NAME_GRANDRADAR_ZOOMIN = "Grand Radar: zoom in"
-BINDING_NAME_GRANDRADAR_ZOOMOUT = "Grand Radar: zoom out"
+local L = GR.L
+
+-- Names the bindings for the game's key binding window, in the language in use.
+local function nameBindings()
+  BINDING_NAME_GRANDRADAR_TOGGLE = L["Grand Radar: show or hide (hold: wheel zooms, left-drag pans)"]
+  BINDING_NAME_GRANDRADAR_ZOOMIN = L["Grand Radar: zoom in"]
+  BINDING_NAME_GRANDRADAR_ZOOMOUT = L["Grand Radar: zoom out"]
+end
+nameBindings()
+GR.OnLocaleChange(nameBindings)
 
 local held, wheeled, wheelFrame, drag
 
@@ -223,7 +230,7 @@ function Keys.ClaimDefault()
   if ok and bound then
     saveSet()
     markSet()
-    GR.Print("the ` key shows or hides the radar (change it in /gradar)")
+    GR.Print(L["the ` key shows or hides the radar (change it in /gradar)"])
   end
 end
 

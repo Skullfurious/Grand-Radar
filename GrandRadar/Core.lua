@@ -285,6 +285,9 @@ function GR.On(event, fn)
   list[#list + 1] = fn
 end
 
+-- First on this event, so the language is in use before any other handler shows text.
+GR.On("PLAYER_LOGIN", GR.ApplyLocale)
+
 -- Copyable diagnostics text popup ------------------------------------------------------------------------------------------------
 local popup
 function GR.ShowText(title, text)

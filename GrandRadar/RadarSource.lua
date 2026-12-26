@@ -3,6 +3,7 @@
 -- is at the top of Radar.lua.
 
 local GN = GrandRadar
+local L = GN.L
 local Atlas = GN.Atlas
 local floor = math.floor
 
@@ -338,12 +339,12 @@ end
 
 function Source.ActiveLabel()
   local choice = Source.Choice()
-  if choice == "off" then return "Off" end
+  if choice == "off" then return L["Off"] end
   local act = Source.Active()
   if choice == "auto" then
-    return act and ("Auto (" .. act.label .. ")") or "Auto (None)"
+    return act and string.format(L["Auto (%s)"], act.label) or L["Auto (None)"]
   end
-  return act and act.label or (choice .. " (off)")
+  return act and act.label or string.format(L["%s (off)"], choice)
 end
 
 function Source.WarnOn() return GN.DB().opts.radarRouteWarn ~= false end
@@ -382,8 +383,12 @@ local function warnMultiple()
   end
   if #names < 2 then return end
   local act = Source.Active()
-  GN.Print("|cffffb84dMultiple route addons detected (%s).|r Using %s on the radar. Change it in /gradar or disable extras.",
-    table.concat(names, ", "), act and act.label or "none")
+  local list = table.concat(names, ", ")
+  if act then
+    GN.Print(L["|cffffb84dMultiple route addons detected (%s).|r Using %s on the radar. Change it in /gradar or disable extras."], list, act.label)
+  else
+    GN.Print(L["|cffffb84dMultiple route addons detected (%s).|r Using none on the radar. Change it in /gradar or disable extras."], list)
+  end
 end
 
 GN.On("PLAYER_LOGIN", function()

@@ -17,7 +17,7 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
   - `GrandRadar_Data_ZI` — Zephras Isle
 - **Smooth Hardware-Scaled Zoom & Pan** — Cells lay out once at a fixed world scale; zooming magnifies smoothly without rebuilding geometry, while off-screen cell culling, wall merging, detail levels, and a configurable texture budget keep framerates steady.
 - **Grand Compass HUD–Aligned Options & Presets** — Three-column Blizzard Options canvas (`Esc > Options > AddOns > Grand Radar`) plus a movable live-preview popout (`/gradar config`) with click-to-type numeric boxes and 5 built-in presets (`Default`, `Balanced`, `Minimal`, `High Contrast`, `City Detail`) alongside custom saved presets.
-- **Themes** — Color themes matching Grand Compass HUD, including its saved themes, with an option to follow whatever Compass HUD is showing.
+- **Themes** — The same color themes as the other Grand addons, plus your own made in Grand Creator Kit. **Match All Grand Addons** keeps all of them on one theme.
 - **Setup Tour** — Opens on first run to pick a preset, theme, hotkey, map marks, and route addon. Run it again with `/gradar install`.
 - **Optional Companion Integrations** — Zero hard dependencies:
   - **Grand Navigator** — Automatically draws active walking routes (matching your chosen line style) and the active beacon target via `GrandNavigatorAPI`.

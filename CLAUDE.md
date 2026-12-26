@@ -48,7 +48,7 @@ Single author (`skullfurious`). Aimed at a polished public release.
 1. **Saved user presets are lossless between updates.** Never delete, rename, reorder or rewrite `GrandRadarDB.presets` in any update, migration or reset path. Only the user's explicit Delete action removes a saved preset.
 2. **Only change addons the author wrote.** Other addons are read, never modified.
 3. **Generated atlas data is never edited by hand.** `GrandRadar/AtlasRegions.lua` and `GrandRadar_Data_*` (`Block*.lua`, `Props.lua`, `Roads.lua` and `fill/*.tga`) are generated offline. Change the generator, regenerate, and keep the build number and recipe hash in the headers.
-4. **No hard dependencies.** `GrandNavigator` and `QuestieDB` are optional dependencies read only through their public APIs (`GrandNavigatorAPI` and `LibQuestieDB`). `GrandCompassHUD` is optional too; `Themes.lua` reads its `GrandCompassHUDDB` saved variable and never writes it. Everything in Grand Radar must work cleanly when either or both are absent.
+4. **No hard dependencies.** `GrandNavigator` and `QuestieDB` are optional dependencies read only through their public APIs (`GrandNavigatorAPI` and `LibQuestieDB`). `GrandCompassHUD` is optional too; `ThemeKit.lua` reads its `GrandCompassHUDDB` saved variable and never writes it. Everything in Grand Radar must work cleanly when either or both are absent.
 5. **Do not push, tag or publish a release unless the user asks.**
 6. **Never register `COMBAT_LOG_EVENT_UNFILTERED`.** Forever blocks addons that register it.
 7. **Never call the game's own UI functions in a way that taints secure frames**, and never assign to client globals. Read client globals through `GR.Global(name)`; test overrides go in `GR.fakes`.
@@ -56,9 +56,10 @@ Single author (`skullfurious`). Aimed at a polished public release.
 ## Code standards
 
 - Lua 5.1 only: no `goto`, no integer division, no bit operators, no yielding inside `pcall`.
-- Public globals are limited to `GrandRadar`, `GrandRadarDB`, `GrandRadar_Binding`, `BINDING_NAME_GRANDRADAR_*`, `SLASH_GRANDRADAR1/2` and `SlashCmdList["GRANDRADAR"]`. Everything else is local.
+- Public globals are limited to `GrandThemeLink` (made by `ThemeKit.lua`, shared by all Grand addons), `GrandRadar`, `GrandRadarDB`, `GrandRadar_Binding`, `BINDING_NAME_GRANDRADAR_*`, `SLASH_GRANDRADAR1/2` and `SlashCmdList["GRANDRADAR"]`. Everything else is local.
 - Every function has a comment saying what it does. Delete stale comments.
 - No dead code, unused locals or unread settings.
+- Text a player reads goes through `GR.L["English text"]`, `GR.LocText` or a helper listed in `..\locale-kit\projects\GrandRadar.json`; stored names and codes stay English. After changing text run `python locales.py check GrandRadar` in `..\locale-kit`.
 - Wrap fallible client calls in `pcall`. Check numbers from client APIs with `GR.Finite` / `GR.GoodNumber` / `GR.GoodXY` to stay safe against secret values (`issecretvalue`).
 - Guard every event handler, script callback and slash command with `GR.Guard` / `GR.Timed` / `GR.On`.
 - Keep per-frame work cheap. Background cell layout and atlas decoding run inside `GR.Run` and yield via `GR.Slice()` within `GR.FrameBudget` (2.5 ms ceiling).
@@ -93,6 +94,7 @@ Load order is `GrandRadar/GrandRadar.toc`, plus `Bindings.xml` and `media/`.
 
 | File | Role |
 |---|---|
+| `Locales/Setup.lua`, `Locales/Locale.lua`, `Locales/<code>.lua` | Languages: where the choice is saved (`GrandRadarDB.opts.language`), the shared runtime (master copy in `..\locale-kit`; never edit this copy), one translation file per language |
 | `Core.lua` | Saved variables, secret-value guards, `GR.Global` / `GR.fakes`, player position, frame-budget scheduler, events, diagnostics popup |
 | `Atlas.lua`, `AtlasRegions.lua` | Format 5 tile decoder and caches, props (trees, tents, rocks) and roads decoder, data addon loader; generated tile index |
 | `QuestieBridge.lua`, `Places.lua` | Quest givers, turn-ins, objectives and services read from `LibQuestieDB` |
@@ -116,8 +118,20 @@ Offline: syntax-check the Lua, check every TOC entry exists, and run the maintai
 - In 1.0.1, to test in game before tagging: faster layout and routes, Overall Opacity over the whole radar, setup tour, route provider choice, lighter defaults, Compass HUD themes, hotkey button, per-character backtick binding, popout staying open with the settings window closed.
 - Verify that the `v1.0.0` release workflow produced a working zip.
 - Create the CurseForge page.
-- No localization layer yet.
+- Languages: check in game that translated labels fit and that every font shows Russian, Korean and Chinese letters.
 
 ## Working with the author
 
 Be direct, with no flattery. Explain why each step of multi-step work is taken and what command flags do. Group questions as a bulleted list at the end. When the author is away, do the work that needs no input, say which reading of the request was taken and list what to check.
+
+## Localization (standing rule)
+
+Every text a player sees is translated. Do this for each new or changed feature without being asked; a feature is not finished until it is done.
+
+1. Never put plain English in the UI, chat replies, tooltips, alerts, menus, setup tour or key binding names. Use `L["English text"]`, `LocText` for text set once on a widget, and `LocKey("English text")` for text kept in a table.
+2. Use whole sentences with `%s`/`%d` in one key. Never join translated pieces. Text kept in tables at load time is translated when it is shown.
+3. Set fonts through `LocFont`/`LocaleFont`, never a bare `SetFont`, so Chinese, Korean and Russian letters appear.
+4. In the same change, write the translation in every file in `GrandRadar\Locales\`, matching the terms already used there. When an English text changes, its key changes in every language. When a text goes away, remove its key.
+5. Changing the language must update the new text without a reload, and long translations must fit the control.
+6. Check from the folder above this one: `python locale-kit\locales.py check GrandRadar --strict`. It must report no problems. Rules, fixed terms and steps for new languages are in `..\locale-kit` (`README.md`, `GLOSSARY.md`, `TRANSLATE.md`), which is not part of this repository. A new helper that translates its own arguments goes into `..\locale-kit\projects\GrandRadar.json`.
+7. Errors, logs and debug output meant for the author stay in English.
