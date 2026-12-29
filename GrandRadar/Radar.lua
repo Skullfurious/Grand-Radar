@@ -98,10 +98,10 @@ Radar.NUMBERS = {
   recenter = { "radarRecenter", 0, 30, 5, 1, 0.5, "Recentre after (s, 0 = never)" },
 }
 Radar.ORDER = { "scale", "size", "alpha", "route", "routeSize", "backdrop", "fill", "walls", "floors", "props", "roads", "contours", "streets", "wallWidth", "lineWidth", "icons", "labels", "player", "arrow", "cone", "coneSize", "decay", "budget", "recenter" }
--- The pictures your arrow can be: name -> { texture (in media, 512 x 512, pointing up and turned about its middle with your facing), the black outline behind it is this much larger }.
+-- The pictures your arrow can be: name -> { texture (in media, 128 x 128, pointing up and turned about its middle with your facing), the black outline behind it is this much larger }.
 -- Every one is drawn `arrow` pixels across, whatever is in the picture.
 Radar.ARROWS = {
-  classic = { "Interface\\AddOns\\GrandRadar\\media\\marker_classic", 1.3 },   -- a plain golden arrowhead, drawn at 512 x 512
+  classic = { "Interface\\AddOns\\GrandRadar\\media\\marker_classic", 1.3 },   -- a plain golden arrowhead, drawn at 128 x 128
   minimap = { "Interface\\Minimap\\MinimapArrow", 1.3 },                              -- the client's own arrow from the minimap
 }
 Radar.ARROW_NAMES = { GN.LocKey("classic"), GN.LocKey("minimap") }   -- in the order the menu and the settings window list them

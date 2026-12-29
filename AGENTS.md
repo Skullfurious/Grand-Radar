@@ -54,7 +54,6 @@ Load order is `GrandRadar/GrandRadar.toc`. Data addons: `GrandRadar_Data_EK/`, `
 
 ## Release checklist
 
-1. Bump `## Version` in all four TOC files and `GR.version` in `Core.lua`.
-2. Update `CHANGELOG.txt`, `RELEASE_NOTES.md` (the release body: short summary, **New**, **Fixed**; no install section), `README.md` and `NOTICE.md`.
-3. Run the full check and the smoke test. Confirm `GrandRadarDB.presets` survives reset and update.
-4. When asked: push and tag `vX.Y.Z`. The tag runs `.github/workflows/release.yml`; `.pkgmeta` `move-folders` makes the four folders siblings and `ignore` drops documents. The CurseForge upload also needs `## X-Curse-Project-ID` in `GrandRadar.toc` and the `CF_API_TOKEN` secret.
+1. Update `CHANGELOG.txt`, `README.md` and `NOTICE.md`.
+2. Run the full check and the smoke test. Confirm `GrandRadarDB.presets` survives reset and update.
+3. When asked: run `..\publish.ps1 GrandRadar <Version>` (bumps all four TOCs and `GR.version`, promotes `CHANGELOG.txt`, generates `RELEASE_NOTES.md`, commits, tags `vX.Y.Z`, pushes, and triggers `.github/workflows/release.yml`). CurseForge upload activates once `## X-Curse-Project-ID` is in `GrandRadar.toc` and `CF_API_TOKEN` is set via `..\publish.ps1 -SetCurseToken`.
