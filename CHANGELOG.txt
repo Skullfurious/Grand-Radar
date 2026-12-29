@@ -1,29 +1,20 @@
 Grand Radar changelog
 
 Unreleased
-- Match All Grand Addons replaces Match Compass HUD Theme: a theme picked in any Grand addon is picked in all of them.
+- Added German, Spanish, French, Korean, Brazilian Portuguese, Russian, Simplified Chinese and Traditional Chinese translations. The Language list is in the settings and the setup tour.
+- Added shared Grand color themes with Match All Grand Addons, so a theme picked in any Grand addon applies to all of them. Default is the starting theme, and the original Radar colors remain available.
 - Your own themes are made in the separate addon Grand Creator Kit.
-- German, Spanish, French, Korean, Brazilian Portuguese, Russian, Simplified Chinese and Traditional Chinese. The Language list is in the settings and the setup tour.
-
-1.0.1 (2026-12-22)
-- Default is now the theme used until another is picked. The Radar colors moved to the end of the list.
-- Added Match Grand Compass as the first theme list entry when Compass HUD is loaded.
-- Setup tour: the preview page moves to the left so the radar shows, and every preset or theme change reopens the radar.
-- Fixed stretched arrow buttons and the picked color square being covered in the setup tour.
 - Added a setup tour on first run, also opened with /gradar install.
 - Added a route provider choice (Grand Navigator, Shortest Path Forever, PathLab, Polestar) with a warning when more than one is present.
-- Lighter defaults: smaller radar, wall merging on, other floors, street contours and the vision cone off.
-- Height lines are on by default, one every 8 yards of height, and the default line budget is 8,000.
 - Added roads and dirt trails to the map, with their own opacity (Roads).
 - Added trees, tents, rocks and other solid objects to the map, with their own opacity (Trees & Objects). Bushes and anything you can walk through are left out.
+- Lighter defaults: smaller radar, wall merging on, height lines on (one every 8 yards of height), default line budget of 8,000, and other floors, street contours and the vision cone off.
 - The former Performance preset is now Default. A Balanced preset keeps a fuller look.
 - The line budget is spent on the ground nearest you first.
 - Layers that are off are no longer read or laid out, so the map appears sooner.
 - A new route stops being placed at every redraw once the part in view is drawn. Long routes cost much less.
 - Taking, dropping or handing in a quest no longer works out the places of every other quest again.
 - Less work for each line drawn, and next to none while the radar is hidden.
-- Changing colors closes and reopens the radar so every line redraws.
-- Added color themes matching Grand Compass HUD's built-in and saved themes, and a Match Compass HUD Theme option.
 - Added a Hotkey button to the settings windows.
 - Overall Opacity now covers the whole radar, including icons, labels, your arrow, the vision cone and the backdrop.
 - Fixed quest givers missing after a level-up until the next quest event.

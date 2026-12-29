@@ -4,7 +4,7 @@ A standalone, see-through vector overlay map for World of Warcraft Forever (clie
 
 ## Status
 
-- Released: 1.0.0 (the workflow built and attached its zip). TOC files, `GR.version` and documents say 1.0.1, which is not tagged. Themes and languages are "Unreleased" on top of it.
+- Released: 1.0.0 (the workflow built and attached its zip). TOC files, `GR.version` and documents are at 1.0.1 (untagged), and `CHANGELOG.txt` holds everything since 1.0.0 under a single `Unreleased` section ready to ship as 1.0.1.
 - **Next:** remove what nothing uses, after confirming each: `Atlas.Has`, `Atlas.Clear`, `Keys.WheelShown`, `Places.Ready`, `Radar.NumberName`, and `pLeft`, `pRight`, `tLeft`, `tRight` in `Install.lua` (keep the buttons, drop the names). Keep `Radar.TargetsShown` and `S.FloatFrame` (the smoke test uses them), `GrandRadar_Binding`, and `Atlas.RegisterProps` / `RegisterRoads` (called by the data addons).
 - Backlog: `NEXT_STEPS.md`.
 
