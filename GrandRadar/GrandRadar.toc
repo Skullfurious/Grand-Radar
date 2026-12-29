@@ -12,6 +12,7 @@
 ## Category: Grand Radar
 ## Author: skullfurious
 ## Version: 1.0.1
+## X-Curse-Project-ID: 1892865
 ## SavedVariables: GrandRadarDB
 ## OptionalDeps: GrandCreatorKit, GrandNavigator, ShortestPathForever, Pathlab, Polestar, QuestieDB, GrandCompassHUD
 ## IconTexture: Interface\AddOns\GrandRadar\media\icon

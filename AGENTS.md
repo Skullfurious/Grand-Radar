@@ -56,4 +56,4 @@ Load order is `GrandRadar/GrandRadar.toc`. Data addons: `GrandRadar_Data_EK/`, `
 
 1. Update `CHANGELOG.txt`, `README.md` and `NOTICE.md`.
 2. Run the full check and the smoke test. Confirm `GrandRadarDB.presets` survives reset and update.
-3. When asked: run `..\publish.ps1 GrandRadar <Version>` (bumps all four TOCs and `GR.version`, promotes `CHANGELOG.txt`, generates `RELEASE_NOTES.md`, commits, tags `vX.Y.Z`, pushes, and triggers `.github/workflows/release.yml`). CurseForge upload activates once `## X-Curse-Project-ID` is in `GrandRadar.toc` and `CF_API_TOKEN` is set via `..\publish.ps1 -SetCurseToken`.
+3. When asked: run `..\publish.ps1 GrandRadar <Version>` (bumps all four TOCs and `GR.version`, promotes `CHANGELOG.txt`, generates `RELEASE_NOTES.md`, commits, tags `vX.Y.Z`, pushes, and triggers `.github/workflows/release.yml` for GitHub Release + CurseForge once `CF_API_TOKEN` is set via `..\publish.ps1 -SetCurseToken`).
