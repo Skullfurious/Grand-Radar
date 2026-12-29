@@ -1,22 +1,20 @@
-Grand Radar 1.0.1 adds a setup tour, color themes and more route addons, and does much less work per frame. The default look is lighter than in 1.0.0 and uses your faction's colors. The original colors are the `Radar` theme.
-
-**New**
-
-- Roads and dirt trails are drawn, with their own opacity slider.
-- Trees, tents, rocks and other solid objects are drawn, with their own opacity slider (Trees & Objects).
-- Height lines are on by default.
-- Setup tour on first run, also opened with `/gradar install`.
-- Color themes matching Grand Compass HUD's built-in and saved themes, with an option to follow whatever Compass HUD is showing.
-- Route addon choice: Grand Navigator, Shortest Path Forever, PathLab or Polestar, with a warning when more than one is active.
-- Hotkey button in the settings windows.
-- `Default` is now the light preset that was called `Performance`. A new `Balanced` preset keeps a fuller look.
-- The map appears sooner, and long routes and quest changes cost much less.
+- Added German, Spanish, French, Korean, Brazilian Portuguese, Russian, Simplified Chinese and Traditional Chinese translations. The Language list is in the settings and the setup tour.
+- Added shared Grand color themes with Match All Grand Addons, so a theme picked in any Grand addon applies to all of them. Default is the starting theme, and the original Radar colors remain available.
+- Your own themes are made in the separate addon Grand Creator Kit.
+- Added a setup tour on first run, also opened with /gradar install.
+- Added a route provider choice (Grand Navigator, Shortest Path Forever, PathLab, Polestar) with a warning when more than one is present.
+- Added roads and dirt trails to the map, with their own opacity (Roads).
+- Added trees, tents, rocks and other solid objects to the map, with their own opacity (Trees & Objects). Bushes and anything you can walk through are left out.
+- Lighter defaults: smaller radar, wall merging on, height lines on (one every 8 yards of height), default line budget of 8,000, and other floors, street contours and the vision cone off.
+- The former Performance preset is now Default. A Balanced preset keeps a fuller look.
 - The line budget is spent on the ground nearest you first.
-
-**Fixed**
-
+- Layers that are off are no longer read or laid out, so the map appears sooner.
+- A new route stops being placed at every redraw once the part in view is drawn. Long routes cost much less.
+- Taking, dropping or handing in a quest no longer works out the places of every other quest again.
+- Less work for each line drawn, and next to none while the radar is hidden.
+- Added a Hotkey button to the settings windows.
 - Overall Opacity now covers the whole radar, including icons, labels, your arrow, the vision cone and the backdrop.
-- Some quest givers were missing: ones unlocked by a level-up, and several hundred that QuestieDB does not flag as quest givers.
-- The default backtick binding was set for only one character.
-- The live popout closed when the game's settings window closed.
-- Some lines kept their old color after a color change.
+- Fixed quest givers missing after a level-up until the next quest event.
+- Fixed several hundred quest givers that QuestieDB does not flag never showing.
+- Fixed the default backtick binding being set for only one character.
+- Fixed the live popout closing when the game's settings window closed.
