@@ -296,4 +296,10 @@ L["Match All Grand Addons"] = "모든 Grand 애드온 통일"
 L["Pick a performance preset and a color theme."] = "성능 사전 설정과 색상 테마를 고르십시오."
 L["Pick a theme in any Grand addon and all of them use it."] = "어느 Grand 애드온에서든 테마를 고르면 모두가 사용합니다."
 
+L["Grand Addons"] = "Grand 애드온"
+L["Grand Minimap Button"] = "Grand 미니맵 버튼"
+L["Drag to move | Right-click to hide"] = "드래그: 이동 | 오른쪽 클릭: 숨기기"
+L["Grand minimap button hidden. Re-enable \"%s\" in any Grand addon's settings."] = "Grand 미니맵 버튼이 숨겨졌습니다. 아무 Grand 애드온의 설정에서 \"%s\"을(를) 다시 켜십시오."
+L["Shows one shared minimap button to open settings for every Grand addon. Hover to pick an addon, drag to move, or right-click it to hide. This switch is shared across all Grand addons."] = "모든 Grand 애드온의 설정을 여는 공용 미니맵 버튼을 하나 표시합니다. 마우스를 올려 애드온을 고르고, 드래그하여 이동하거나, 오른쪽 클릭으로 숨길 수 있습니다. 이 스위치는 모든 Grand 애드온에 공용입니다."
+
 ns.RegisterLocale("koKR", "한국어", L)

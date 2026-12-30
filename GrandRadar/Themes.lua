@@ -123,6 +123,14 @@ Kit.Connect({
   Refresh = changed,
 })
 
+Kit.RegisterHub("radar", {
+  title = "Grand Radar",
+  order = 30,
+  open = function() if GR.Settings then GR.Settings.Open() end end,
+  store = opts,
+  refresh = changed,
+})
+
 GR.On("PLAYER_LOGIN", function()
   T.Apply()
   if not CreateFrame then return end

@@ -784,21 +784,32 @@ local function buildBody(panel, isFloat)
   local bx = 228
   Header(panel, "Display", bx, -72, 170)
   y = -108
-  local function Ck(text, get, set, tipTitle, tipBody)
-    Check(panel, text, bx, y, get, set, tipTitle, tipBody, 148, 150)
-    y = y - ROW
+  local function Ck(text, get, set, tipTitle, tipBody, step)
+    local b = Check(panel, text, bx, y, get, set, tipTitle, tipBody, 148, 150)
+    y = y - (step or ROW)
+    return b
   end
-  Ck("Show Radar", function() return Radar.On() end, function(v) Radar.SetOn(v) end, "Show Radar", "Shows the see-through vector map over the game view. Set the key with the Hotkey button.")
-  Ck("Fade Edges", function() return Radar.FadeOn() end, function(v) Radar.SetFade(v) end, "Fade Edges", "Softly fades the map out toward the circular edge.")
-  Ck("Drag View (Key+LMB)", function() return Radar.DragOn() end, function(v) Radar.SetDrag(v) end, "Drag View", "Hold the radar key and drag with left mouse button to pan up to 400 yards away.")
-  Ck("Hide Out-Of-View Cells", function() return Radar.CullOn() end, function(v) Radar.SetCull(v) end, "Hide Out-Of-View Cells", "Skips drawing cells outside the circle for higher FPS.")
-  Ck("Merge Touching Walls", function() return Radar.MergeOn() end, function(v) Radar.SetMerge(v) end, "Merge Touching Walls", "Merges collinear wall pieces into fewer segments.")
-  Ck("Close Fill Pixel Seams", function() return Radar.SeamOn() end, function(v) Radar.SetSeam(v) end, "Close Pixel Seams", "Eliminates 1 px seams between neighboring unwalkable fill tiles.")
-  Ck("Wait For Fill Pictures", function() return Radar.WaitOn() end, function(v) Radar.SetWait(v) end, "Wait For Fill Pictures", "Waits briefly for fill textures to finish loading before showing a cell.")
-  Ck("Shatter On Hide", function() return Radar.ShatterOn() end, function(v) Radar.SetShatter(v) end, "Shatter On Hide", "Breaks the map apart over Shatter Time when hiding instead of vanishing.")
-  Ck("Drawn X Target Mark", function() return Radar.MarkStyle() == "pirate" end, function(v) Radar.SetMarkStyle(v and "pirate" or "classic") end, "Target Mark Style", "Draws a sketched red X at route destinations (off: crossed bars).")
-  Ck("Unlock To Move", function() return Radar.Unlocked() end, function(v) Radar.Unlock(v) end, "Unlock To Move", "Lets you drag the radar frame to reposition it on screen.")
-  Ck("Record Diagnostics", function() return Radar.Recording() end, function(v) Radar.SetRecord(v) end, "Record Diagnostics", "Records the last 20 seconds of radar state for the Diagnostics report.")
+  local DROW = 22
+  Ck("Show Radar", function() return Radar.On() end, function(v) Radar.SetOn(v) end, "Show Radar", "Shows the see-through vector map over the game view. Set the key with the Hotkey button.", DROW)
+  Ck("Fade Edges", function() return Radar.FadeOn() end, function(v) Radar.SetFade(v) end, "Fade Edges", "Softly fades the map out toward the circular edge.", DROW)
+  Ck("Drag View (Key+LMB)", function() return Radar.DragOn() end, function(v) Radar.SetDrag(v) end, "Drag View", "Hold the radar key and drag with left mouse button to pan up to 400 yards away.", DROW)
+  Ck("Hide Out-Of-View Cells", function() return Radar.CullOn() end, function(v) Radar.SetCull(v) end, "Hide Out-Of-View Cells", "Skips drawing cells outside the circle for higher FPS.", DROW)
+  Ck("Merge Touching Walls", function() return Radar.MergeOn() end, function(v) Radar.SetMerge(v) end, "Merge Touching Walls", "Merges collinear wall pieces into fewer segments.", DROW)
+  Ck("Close Fill Pixel Seams", function() return Radar.SeamOn() end, function(v) Radar.SetSeam(v) end, "Close Pixel Seams", "Eliminates 1 px seams between neighboring unwalkable fill tiles.", DROW)
+  Ck("Wait For Fill Pictures", function() return Radar.WaitOn() end, function(v) Radar.SetWait(v) end, "Wait For Fill Pictures", "Waits briefly for fill textures to finish loading before showing a cell.", DROW)
+  Ck("Shatter On Hide", function() return Radar.ShatterOn() end, function(v) Radar.SetShatter(v) end, "Shatter On Hide", "Breaks the map apart over Shatter Time when hiding instead of vanishing.", DROW)
+  Ck("Drawn X Target Mark", function() return Radar.MarkStyle() == "pirate" end, function(v) Radar.SetMarkStyle(v and "pirate" or "classic") end, "Target Mark Style", "Draws a sketched red X at route destinations (off: crossed bars).", DROW)
+  Ck("Unlock To Move", function() return Radar.Unlocked() end, function(v) Radar.Unlock(v) end, "Unlock To Move", "Lets you drag the radar frame to reposition it on screen.", DROW)
+  Ck("Record Diagnostics", function() return Radar.Recording() end, function(v) Radar.SetRecord(v) end, "Record Diagnostics", "Records the last 20 seconds of radar state for the Diagnostics report.", DROW)
+  local hubChk = Ck("Grand Minimap Button", function() return GR.ThemeKit.HubShown() end, function(v) GR.ThemeKit.SetHubShown(v) end, nil, nil, DROW)
+  hubChk:SetScript("OnEnter", GR.Guard("settings tip", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L["Grand Minimap Button"], 1, 1, 1)
+    GameTooltip:AddLine(GR.ThemeKit.HubHelp(), 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end))
+  hubChk:SetScript("OnLeave", GR.Guard("settings tip", function() if GameTooltip then GameTooltip:Hide() end end))
 
   Header(panel, "Marks & Style", bx, y - 6, 170)
   y = y - 38

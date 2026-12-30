@@ -1,6 +1,7 @@
 Grand Radar changelog
 
 Unreleased
+- Shared Grand Minimap Button: one movable, theme-colored button on the minimap with a hover/click tray that opens settings for every installed Grand addon (or opens Grand Radar settings directly when installed alone). Drag to move around the minimap, right-click to hide, or toggle Grand Minimap Button in settings (synced across all Grand addons).
 
 1.0.3 (2026-12-29)
 - Added German, Spanish, French, Korean, Brazilian Portuguese, Russian, Simplified Chinese and Traditional Chinese translations. The Language list is in the settings and the setup tour.

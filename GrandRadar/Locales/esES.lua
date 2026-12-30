@@ -296,4 +296,10 @@ L["Match All Grand Addons"] = "Mismo tema en todos"
 L["Pick a performance preset and a color theme."] = "Elige un preajuste de rendimiento y un tema de color."
 L["Pick a theme in any Grand addon and all of them use it."] = "Elige un tema en cualquier addon Grand y todos lo usarán."
 
+L["Grand Addons"] = "Addons Grand"
+L["Grand Minimap Button"] = "Botón Grand del minimapa"
+L["Drag to move | Right-click to hide"] = "Arrastrar: mover | Clic derecho: ocultar"
+L["Grand minimap button hidden. Re-enable \"%s\" in any Grand addon's settings."] = "Botón Grand del minimapa oculto. Vuelve a activar \"%s\" en los ajustes de cualquier addon Grand."
+L["Shows one shared minimap button to open settings for every Grand addon. Hover to pick an addon, drag to move, or right-click it to hide. This switch is shared across all Grand addons."] = "Muestra un botón común en el minimapa para abrir los ajustes de cada addon Grand. Pasa el ratón para elegir uno, arrastra para moverlo o haz clic derecho para ocultarlo. Este interruptor es común a todos los addons Grand."
+
 ns.RegisterLocale("esES", "Español", L)
