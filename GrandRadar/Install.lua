@@ -107,8 +107,8 @@ local function BuildLook(p)
     Rebuild()
   end
 
-  local pLeft = UI.Button(p, UI.PREV, (W - pBoxW) / 2 - 28 - 6, -101, 28, function() StepPreset(-1); if p.Refresh then p.Refresh() end end)
-  local pRight = UI.Button(p, UI.NEXT, (W + pBoxW) / 2 + 6, -101, 28, function() StepPreset(1); if p.Refresh then p.Refresh() end end)
+  UI.Button(p, UI.PREV, (W - pBoxW) / 2 - 28 - 6, -101, 28, function() StepPreset(-1); if p.Refresh then p.Refresh() end end)
+  UI.Button(p, UI.NEXT, (W + pBoxW) / 2 + 6, -101, 28, function() StepPreset(1); if p.Refresh then p.Refresh() end end)
 
   -- Theme row
   Text(p, "Color Theme", 24, -148, 300, GOLD, "GameFontNormal")
@@ -155,8 +155,8 @@ local function BuildLook(p)
     Update()
   end
 
-  local tLeft = UI.Button(p, UI.PREV, (W - tBoxW) / 2 - 28 - 6, -183, 28, function() StepTheme(-1) end)
-  local tRight = UI.Button(p, UI.NEXT, (W + tBoxW) / 2 + 6, -183, 28, function() StepTheme(1) end)
+  UI.Button(p, UI.PREV, (W - tBoxW) / 2 - 28 - 6, -183, 28, function() StepTheme(-1) end)
+  UI.Button(p, UI.NEXT, (W + tBoxW) / 2 + 6, -183, 28, function() StepTheme(1) end)
 
   -- One square per theme list entry, as many as fit
   local maxSw = math.min(#themeList, 28)

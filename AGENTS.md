@@ -4,8 +4,8 @@ A standalone, see-through vector overlay map for World of Warcraft Forever (clie
 
 ## Status
 
-- Released: `v1.0.3` is tagged and published (GitHub Release + CurseForge `1892865`). All four TOC files and `GR.version` are now on dev `1.0.4` with an `Unreleased` section in `CHANGELOG.txt`.
-- **Next:** remove what nothing uses, after confirming each: `Atlas.Has`, `Atlas.Clear`, `Keys.WheelShown`, `Places.Ready`, `Radar.NumberName`, and `pLeft`, `pRight`, `tLeft`, `tRight` in `Install.lua` (keep the buttons, drop the names). Keep `Radar.TargetsShown` and `S.FloatFrame` (the smoke test uses them), `GrandRadar_Binding`, and `Atlas.RegisterProps` / `RegisterRoads` (called by the data addons).
+- Released: `v1.0.3` is tagged and published (GitHub Release + CurseForge `1892865`). All four TOC files and `GR.version` are now on dev `1.0.4` with an `Unreleased` section in `CHANGELOG.txt`. Unused symbols removed (`Atlas.Has`, `Atlas.Clear`, `Keys.WheelShown`, `Places.Ready`, `Radar.NumberName`, and unused local names `pLeft`/`pRight`/`tLeft`/`tRight` in `Install.lua`).
+- **Next:** split `Radar.lua` (1,932 lines) along its existing parts, with no change in behavior.
 - Backlog: `NEXT_STEPS.md`.
 
 ## Facts

@@ -69,7 +69,6 @@ function Keys.DragMove(cx, cy)
 end
 
 function Keys.DragStop() drag = nil end
-function Keys.WheelShown() return held == true end
 
 function Keys.ToggleKey(state)
   if state == "down" then

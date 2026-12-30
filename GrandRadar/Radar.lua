@@ -155,13 +155,6 @@ function Radar.Get(name)
   if type(v) == "number" and v >= spec[2] and v <= spec[3] then return v end -- (the range leaves out nan and infinity)
   return spec[4]
 end
--- The name of the number setting a word stands for, whatever its case (the command line is lower case: routesize for routeSize); nil when there is none.
-function Radar.NumberName(word)
-  if type(word) ~= "string" then return nil end
-  word = word:lower()
-  for name in pairs(Radar.NUMBERS) do if name:lower() == word then return name end end
-  return nil
-end
 -- Sets a number setting from a number or a numeric string: clamped to its range, rounded to its decimals, saved (a default is not). Returns the value in force,
 -- or false and a reason for a name that is not a setting or a value that is not a number. Changes that need the cells laid out again are applied after SETTLE.
 function Radar.Set(name, v)

@@ -288,12 +288,6 @@ function Atlas.FillImage(map, bx, by)
   return "Interface\\AddOns\\" .. region.addon .. "\\fill\\f" .. (sx + 100) .. "_" .. (sy + 100) .. ".tga", col / n, (col + 1) / n, row / n, (row + 1) / n
 end
 
--- Whether the atlas has a block under the world point (x, y).
-function Atlas.Has(map, x, y)
-  if not GN.GoodXY(x, y) then return false end
-  return Atlas.Block(map, floor(x / 64), floor(y / 64)) ~= nil
-end
-
 -- Props (the solid things on the ground that are not buildings: trees, tents, targets, rocks) and roads -------------------------------------
 Atlas.PROPS_FORMAT = 1
 Atlas.maxPropTiles = 6    -- unpacked tiles held of each of the two
@@ -375,9 +369,3 @@ end
 function Atlas.Props(map, bx, by) return piecesOf(propStore, map, bx, by) end
 -- The edges of the roads painted on the ground of a block, in the same form (no dots), or nil.
 function Atlas.Roads(map, bx, by) return piecesOf(roadStore, map, bx, by) end
-
--- Frees everything decoded (tests, memory reports).
-function Atlas.Clear()
-  tiles, blocks, held, misses = {}, {}, 0, 0
-  propStore.tiles, roadStore.tiles = {}, {}
-end

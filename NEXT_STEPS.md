@@ -2,7 +2,7 @@
 
 Ordered. The item being worked on is under "Next" in `AGENTS.md`; when it is done, move the first one here up.
 
-1. Split `Radar.lua` (1,939 lines) along its existing parts, with no change in behavior.
+(No further items queued.)
 
 ## To test in game (maintainer)
 

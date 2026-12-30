@@ -223,8 +223,6 @@ function Places.Ensure(map)
   building = rec
   return false
 end
--- Whether the NPCs of `map` are read.
-function Places.Ready(map) return grid ~= nil and gridMap == map end
 -- Drops what was read (the player's faction or QuestieDB changed).
 function Places.Forget()
   grid, gridMap = nil, nil
