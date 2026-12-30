@@ -48,11 +48,69 @@ function T.Palette()
   return theme and Kit.Flat(theme)
 end
 
+-- Flat palette for scanlines and corner ornaments (falls back to Default when using the radar's own map colours).
+function T.DecorPalette()
+  return T.Palette() or Kit.Palette(T.DEFAULT)
+end
+
 -- Radar colours from a flat theme.
 T.Colors = Kit.RadarColors
 
-local original -- the radar's own colours, copied before the first change
-local applied  -- signature of what is on screen
+local original      -- the radar's own colours, copied before the first change
+local applied       -- signature of the map colours currently on screen
+local appliedDecor  -- signature of scanlines and corner ornaments currently applied
+local decorFrames = {} -- { frame = f, scan = opts, corner = opts, fallbackH = n }
+
+-- Applies scanlines and corner ornaments from palette `p` onto one registered UI frame entry.
+local function applyDecorEntry(entry, p)
+  local f = entry.frame
+  if type(f) ~= "table" then return end
+  if entry.scan ~= false then
+    local so = entry.scan
+    if entry.fallbackH then
+      local fh = f.GetHeight and select(2, pcall(f.GetHeight, f)) or 0
+      so.height = (type(fh) == "number" and fh > 0) and nil or entry.fallbackH
+    end
+    Kit.ApplyScanlines(f, p, so)
+  end
+  if entry.corner ~= false then
+    Kit.ApplyCornerOrnaments(f, p, entry.corner)
+  end
+end
+
+-- Registers a themed UI frame so its scanlines and corner ornaments follow the active theme live.
+function T.RegisterDecor(f, scanOpts, cornerOpts, fallbackH)
+  if type(f) ~= "table" then return end
+  local so = scanOpts == false and false or (scanOpts or {})
+  local co = cornerOpts == false and false or (cornerOpts or {})
+  local entry
+  for i = 1, #decorFrames do
+    if decorFrames[i].frame == f then entry = decorFrames[i]; break end
+  end
+  if entry then
+    entry.scan, entry.corner, entry.fallbackH = so, co, fallbackH
+  else
+    entry = { frame = f, scan = so, corner = co, fallbackH = fallbackH }
+    decorFrames[#decorFrames + 1] = entry
+  end
+  applyDecorEntry(entry, T.DecorPalette())
+end
+
+-- Refreshes scanlines and corner ornaments on one registered frame (when given) or on the live radar overlay and all UI frames.
+function T.ApplyDecor(targetFrame)
+  local p = T.DecorPalette()
+  if targetFrame then
+    for i = 1, #decorFrames do
+      if decorFrames[i].frame == targetFrame then
+        applyDecorEntry(decorFrames[i], p)
+        return
+      end
+    end
+    return
+  end
+  if Radar and Radar.ApplyDecor then Radar.ApplyDecor(p) end
+  for i = 1, #decorFrames do applyDecorEntry(decorFrames[i], p) end
+end
 
 -- The renderer's color tables, by role.
 local function targets()
@@ -63,7 +121,7 @@ local function targets()
   }
 end
 
--- A string that changes whenever the colors do.
+-- A string that changes whenever the map colors do.
 local function signature(c)
   if not c then return T.ORIGINAL end
   local out = {}
@@ -73,22 +131,41 @@ local function signature(c)
   return table.concat(out, ";")
 end
 
--- Puts the current theme on the radar. Does nothing when the colours are already right.
+-- A string that changes whenever scanline or corner ornament settings change (updated without bouncing terrain cells).
+local function decorSignature(p)
+  if not p then return "" end
+  local sc = p.scanlineColor or { 0, 0, 0 }
+  local ac = p.accent or p.edge or { 1, 0.82, 0 }
+  return string.format("%s|%s|%s|%.3f|%.1f|%.3f,%.3f,%.3f|%.3f,%.3f,%.3f",
+    tostring(p.scanlines), tostring(p.radarScanlines), tostring(p.cornerOrnaments),
+    tonumber(p.scanlineAlpha) or 0, tonumber(p.scanlineSpacing) or 0,
+    sc[1] or 0, sc[2] or 0, sc[3] or 0, ac[1] or 0, ac[2] or 0, ac[3] or 0)
+end
+
+-- Puts the current theme on the radar and UI frames. Only bounces terrain cells when map colours actually change.
 function T.Apply()
   local p = T.Palette()
   local c = p and T.Colors(p)
   local sig = signature(c)
-  if sig == (applied or T.ORIGINAL) then return false end
-  if not original then
-    original = {}
-    for k, t in pairs(targets()) do original[k] = { t[1], t[2], t[3] } end
+  local dp = p or Kit.Palette(T.DEFAULT)
+  local dSig = decorSignature(dp)
+  local colorChanged = sig ~= (applied or T.ORIGINAL)
+  local decorChanged = dSig ~= appliedDecor
+  if not colorChanged and not decorChanged then return false end
+  if colorChanged then
+    if not original then
+      original = {}
+      for k, t in pairs(targets()) do original[k] = { t[1], t[2], t[3] } end
+    end
+    for k, t in pairs(targets()) do -- changed in place: the renderer holds references to these tables
+      local v = c and (k == "objective" and c.quest or c[k]) or original[k]
+      t[1], t[2], t[3] = v[1], v[2], v[3]
+    end
+    Radar.SetColors(c and c.arrow, c and c.cone)
+    applied = sig
   end
-  for k, t in pairs(targets()) do -- changed in place: the renderer holds references to these tables
-    local v = c and (k == "objective" and c.quest or c[k]) or original[k]
-    t[1], t[2], t[3] = v[1], v[2], v[3]
-  end
-  Radar.SetColors(c and c.arrow, c and c.cone)
-  applied = sig
+  appliedDecor = dSig
+  T.ApplyDecor()
   return true
 end
 

@@ -203,10 +203,22 @@ local function step()
   sliceStart = clock()
   local tried, n = 0, #jobs
   while tried < n and #jobs > 0 do
-    if rr > #jobs then rr = 1 end
-    local job = jobs[rr]
+    -- High-priority jobs (e.g. Places icon grid) always preempt normal-priority jobs (e.g. background terrain cells).
+    local highIdx
+    for i = 1, #jobs do
+      local j = jobs[i]
+      if not j.cancelled and (j.pri or 0) > 0 then highIdx = i; break end
+    end
+    local idx
+    if highIdx then
+      idx = highIdx
+    else
+      if rr > #jobs then rr = 1 end
+      idx = rr
+    end
+    local job = jobs[idx]
     if job.cancelled then
-      table.remove(jobs, rr)
+      table.remove(jobs, idx)
     else
       current = job
       sliceBudget = GR.FrameBudget(frameBase)
@@ -216,14 +228,14 @@ local function step()
       lastJobMs = lastJobMs + used
       current = nil
       if not ok then
-        table.remove(jobs, rr)
+        table.remove(jobs, idx)
         GR.Fail("job", a)
         if job.done then pcall(job.done, false, a) end
       elseif coroutine.status(job.co) == "dead" then
-        table.remove(jobs, rr)
+        table.remove(jobs, idx)
         if job.done then pcall(job.done, true, a, b) end
-      else
-        rr = rr + 1
+      elseif not highIdx then
+        rr = idx + 1
       end
     end
     tried = tried + 1
@@ -232,8 +244,9 @@ local function step()
   sliceBudget = GR.budget
 end
 
-function GR.Run(fn, done)
-  local job = { co = coroutine.create(fn), done = done }
+-- Schedules a coroutine job within the frame budget; highPriority=true runs strictly ahead of normal jobs.
+function GR.Run(fn, done, highPriority)
+  local job = { co = coroutine.create(fn), done = done, pri = highPriority and 1 or 0 }
   jobs[#jobs + 1] = job
   if CreateFrame and not runner then
     runner = CreateFrame("Frame")
@@ -313,7 +326,11 @@ function GR.ShowText(title, text)
     f.edit = eb
     if UISpecialFrames then table.insert(UISpecialFrames, "GrandRadarText") end
     popup = f
+    if GR.Themes and GR.Themes.RegisterDecor then
+      GR.Themes.RegisterDecor(f, { inset = 1, layer = "BACKGROUND", sublevel = 1 }, { size = 12, thickness = 1.5, inset = 4 })
+    end
   end
+  if GR.Themes and GR.Themes.ApplyDecor then GR.Themes.ApplyDecor(popup) end
   popup.title:SetText(title)
   popup.edit:SetText(text)
   popup.edit:HighlightText()
@@ -321,9 +338,13 @@ function GR.ShowText(title, text)
   popup.edit:SetFocus()
 end
 
--- Preload the continent's atlas on entering the world when the radar is on.
+-- Preload icon places first on entering the world so icons appear before the radar background; preload atlas when places are not building.
 GR.On("PLAYER_ENTERING_WORLD", function()
-  if not (GR.Atlas and GR.Radar and GR.Radar.On()) then return end
+  if not (GR.Radar and GR.Radar.On()) then return end
   local map = GR.PlayerWorld()
-  if map then GR.Atlas.LoadMap(map) end
+  if not map then return end
+  if GR.Places and GR.Places.Ensure then GR.Places.Ensure(map) end
+  if GR.Atlas and not (GR.Places and GR.Places.Building and GR.Places.Building(map)) then
+    GR.Atlas.LoadMap(map)
+  end
 end)

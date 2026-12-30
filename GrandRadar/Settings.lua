@@ -356,6 +356,9 @@ local function GetDialog()
   c:SetAllPoints(UIParent); c:SetFrameStrata("FULLSCREEN"); c:EnableMouse(true); c:Hide()
   f:SetScript("OnShow", function() c:Show() end)
   f:SetScript("OnHide", function() c:Hide() end)
+  if GR.Themes and GR.Themes.RegisterDecor then
+    GR.Themes.RegisterDecor(f, { inset = 1, layer = "BACKGROUND", sublevel = 1 }, { size = 10, thickness = 1.5, inset = 4 })
+  end
   dialog = f
   return f
 end
@@ -369,7 +372,9 @@ local function ShowDialog(opts)
   f.yes:SetText(opts.yes or L["OK"]); f.yes.Fit()
   local h = 14 + (f.text.GetStringHeight and f.text:GetStringHeight() or 18) + 10 + 16 + 24 + 14
   if opts.edit then f.edit:Show(); f.edit:SetText(opts.default or ""); h = h + 42 else f.edit:Hide() end
-  f:SetHeight(h); f:Show()
+  f:SetHeight(h)
+  if GR.Themes and GR.Themes.ApplyDecor then GR.Themes.ApplyDecor(f) end
+  f:Show()
   if opts.edit then f.edit:SetFocus(); f.edit:HighlightText() end
 end
 
@@ -399,6 +404,9 @@ local function ListDropdown(parent, x, y, width, getLabel, getItems, onPick, pop
   catcher:SetScript("OnMouseDown", function() popup:Hide() end)
   popup:SetScript("OnShow", function() catcher:Show() end)
   popup:SetScript("OnHide", function() catcher:Hide() end)
+  if GR.Themes and GR.Themes.RegisterDecor then
+    GR.Themes.RegisterDecor(popup, { inset = 1, layer = "BACKGROUND", sublevel = 1 }, { size = 8, thickness = 1.5, inset = 3 })
+  end
 
   local rows = {}
   local function Populate()
@@ -436,6 +444,7 @@ local function ListDropdown(parent, x, y, width, getLabel, getItems, onPick, pop
     end
     for i = #list + 1, #rows do rows[i]:Hide() end
     popup:SetSize(pw * cols, math.max(32, perCol * ROW + 8))
+    if GR.Themes and GR.Themes.ApplyDecor then GR.Themes.ApplyDecor(popup) end
   end
 
   btn:SetScript("OnClick", GR.Guard("settings", function()
@@ -901,6 +910,9 @@ function S.BuildCanvas()
   if builtCanvas or not canvas then return canvas end
   builtCanvas = true
   buildBody(canvas, false)
+  if GR.Themes and GR.Themes.RegisterDecor then
+    GR.Themes.RegisterDecor(canvas, { inset = 1, layer = "BACKGROUND", sublevel = 1 }, { size = 12, thickness = 1.5, inset = 4 }, 624)
+  end
   S.Refresh()
   return canvas
 end
@@ -957,6 +969,9 @@ function S.ToggleFloat()
     local back = f:CreateTexture(nil, "BACKGROUND"); back:SetAllPoints(); back:SetColorTexture(0.06, 0.06, 0.07, 0.97)
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
     buildBody(f, true)
+    if GR.Themes and GR.Themes.RegisterDecor then
+      GR.Themes.RegisterDecor(f, { inset = 1, layer = "BACKGROUND", sublevel = 1 }, { size = 12, thickness = 1.5, inset = 4 })
+    end
     f:Hide()
     floatFrame = f
   end

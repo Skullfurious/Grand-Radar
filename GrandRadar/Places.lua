@@ -147,6 +147,7 @@ end
 
 -- The NPC grid ------------------------------------------------------------------------------------------------------------------------------
 local grid, gridMap, building       -- [cell key] = list of { e = npc entry, x, y }; the map it is for; the job reading it
+local uiCont = {}                   -- uiMapID -> continent map ID, to skip off-continent spawns in O(1)
 local function key(cx, cy) return (cx + 600) * 2048 + (cy + 600) end
 local function cellOf(v) return floor(v / Places.CELL) end
 
@@ -157,8 +158,9 @@ local function startsQuests(lib, id, flags, giver)
   return type(list) == "table" and #list > 0
 end
 
--- Reads every NPC with a service or a quest to give that is friendly to the player's faction and stands on `map`. Run inside GN.Run.
-local function build(map)
+-- Reads every NPC with a service or a quest to give that is friendly to the player's faction and stands on `map`.
+-- Populates `cells` incrementally so nearby icons appear while scanning, and skips off-continent uiMapIDs via `uiCont`. Run inside GN.Run.
+local function build(map, cells)
   local f, why = QDB.Fit()
   if not f then return nil, why end
   local lib, flagOf = f.lib, f.flags
@@ -170,7 +172,7 @@ local function build(map)
   local ids = call(lib.Npc.GetAllIds)
   if type(ids) ~= "table" then return nil, "failed" end
   local mine = playerFaction()
-  local cells = {}
+  local dirty = false
   for i = 1, #ids do
     local id = ids[i]
     local flags = call(lib.Npc.npcFlags, id)
@@ -183,49 +185,88 @@ local function build(map)
       if kind or gives then
         local fac = call(lib.Npc.friendlyToFaction, id)
         if not (mine and type(fac) == "string" and fac ~= "AH" and fac ~= mine) then
-          local pts = QDB.NpcPoints(id, {})
-          local e
-          for j = 1, min(#pts, Places.MAX_SPAWNS) do
-            local p = pts[j]
-            if p.map == map then
-              if not e then
-                local name, sub = call(lib.Npc.name, id), call(lib.Npc.subName, id)
-                e = { id = id, kind = kind, gives = gives, name = type(name) == "string" and name or ("npc " .. id), sub = type(sub) == "string" and sub or nil }
+          local spawns = call(lib.Npc.spawns, id)
+          if type(spawns) == "table" then
+            local e, added = nil, 0
+            for area, list in pairs(spawns) do
+              local ui = QDB.UiMap(area)
+              if ui and type(list) == "table" then
+                local known = uiCont[ui]
+                if known == nil or known == map then
+                  for _, c in ipairs(list) do
+                    if type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and c[1] >= 0 and c[1] <= 100 and c[2] >= 0 and c[2] <= 100 then
+                      local pm, px, py = GN.World(ui, c[1] / 100, c[2] / 100)
+                      if type(pm) == "number" then
+                        if known == nil then known = pm; uiCont[ui] = pm end
+                        if pm ~= map then break end
+                        if GN.GoodXY(px, py) then
+                          if not e then
+                            local name, sub = call(lib.Npc.name, id), call(lib.Npc.subName, id)
+                            e = { id = id, kind = kind, gives = gives, name = type(name) == "string" and name or ("npc " .. id), sub = type(sub) == "string" and sub or nil }
+                          end
+                          local k = key(cellOf(px), cellOf(py))
+                          local clist = cells[k]
+                          if not clist then clist = {}; cells[k] = clist end
+                          clist[#clist + 1] = { e = e, x = px, y = py }
+                          added = added + 1
+                          dirty = true
+                          if added >= Places.MAX_SPAWNS then break end
+                        end
+                      end
+                    end
+                  end
+                  if added >= Places.MAX_SPAWNS then break end
+                end
               end
-              local k = key(cellOf(p.x), cellOf(p.y))
-              local list = cells[k]
-              if not list then list = {}; cells[k] = list end
-              list[#list + 1] = { e = e, x = p.x, y = p.y }
             end
           end
         end
       end
     end
-    if i % Places.SLICE == 0 then GN.Slice() end
+    if i % Places.SLICE == 0 then
+      if dirty then dirty = false; version = version + 1 end
+      GN.Slice()
+    end
   end
   return cells
 end
 
--- Starts reading the NPCs of `map` when they are not read or being read. Returns whether the grid is ready for it.
+-- Whether the NPC grid for `map` (or any map when omitted) is currently being built.
+function Places.Building(map)
+  return building ~= nil and (map == nil or building.map == map)
+end
+
+-- Starts reading the NPCs of `map` with high priority when they are not read or being read.
+-- Returns true once a live grid (complete or streaming) is available for `map`.
 function Places.Ensure(map)
-  if grid and gridMap == map then return true end
-  if building and building.map == map then return false end
-  if building then GN.Cancel(building.job) end
-  local rec = { map = map }
-  rec.job = GN.Run(function() return build(map) end, function(ok, cells)
+  if type(map) ~= "number" then return false end
+  if grid and gridMap == map and not building then return true end
+  if building and building.map == map then return grid ~= nil and gridMap == map end
+  if not QDB.Fit() then return false end
+  if building then GN.Cancel(building.job); building = nil end
+  local cells = {}
+  grid, gridMap = cells, map
+  local rec = { map = map, cells = cells }
+  rec.job = GN.Run(function() return build(map, cells) end, function(ok, res)
     if building == rec then building = nil end
-    if rec.job and rec.job.cancelled then return end
-    if ok and type(cells) == "table" then
-      grid, gridMap = cells, map
-      version = version + 1
+    if rec.job and rec.job.cancelled then
+      if grid == cells then grid, gridMap = nil, nil end
+      return
     end
-  end)
+    if ok and type(res) == "table" then
+      grid, gridMap = res, map
+      version = version + 1
+    elseif grid == cells then
+      grid, gridMap = nil, nil
+    end
+  end, true)
   building = rec
-  return false
+  return true
 end
 -- Drops what was read (the player's faction or QuestieDB changed).
 function Places.Forget()
   grid, gridMap = nil, nil
+  uiCont = {}
   if building then GN.Cancel(building.job); building = nil end
   logSet, logList = nil, nil
   version = version + 1
@@ -307,14 +348,16 @@ local function questPoints(q)
   return c
 end
 
-local out, spot = {}, {}
+local out, spot, want = {}, {}, {}
 -- The marks within `radius` yards of (x, y) on `map`, nearest first, at most MAX_MARKS: { kind, x, y, name, sub, d }. One mark to a spot (a quest beats a service).
--- The table is reused: copy what is kept. Reads the NPCs of the map first, and gives nothing until that is done.
+-- The table is reused: copy what is kept. Streams NPCs of the map immediately via Places.Ensure while returning active quest log marks right away.
 function Places.Near(map, x, y, radius)
   for i = #out, 1, -1 do out[i] = nil end
   for k in pairs(spot) do spot[k] = nil end
   if type(map) ~= "number" or not GN.GoodXY(x, y) or type(radius) ~= "number" or not (radius > 0) then return out end
-  local want = { givers = Places.On("givers"), objectives = Places.On("objectives"), services = Places.On("services") }
+  want.givers = Places.On("givers")
+  want.objectives = Places.On("objectives")
+  want.services = Places.On("services")
   if not (want.givers or want.objectives or want.services) then return out end
   local f = QDB.Fit()
   if not f then return out end

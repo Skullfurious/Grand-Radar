@@ -416,6 +416,9 @@ local function Build()
   edge:SetPoint("TOPLEFT", -1, 1); edge:SetPoint("BOTTOMRIGHT", 1, -1); edge:SetColorTexture(unpack(UI.BORDER))
   local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.06, 0.07, 0.98)
   f.bg = bg
+  if GR.Themes and GR.Themes.RegisterDecor then
+    GR.Themes.RegisterDecor(f, { inset = 1, layer = "BACKGROUND", sublevel = 1 }, { size = 12, thickness = 1.5, inset = 4 })
+  end
   if UISpecialFrames then table.insert(UISpecialFrames, "GRInstall") end
 
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -457,6 +460,9 @@ local function Build()
   end)
   return f
 end
+
+-- Returns the setup wizard frame once created (for tests and diagnostics).
+function I.Frame() return frame end
 
 function I.Start()
   if not (CreateFrame and GR.Settings and GR.Settings.UI) then return end

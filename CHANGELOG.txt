@@ -1,6 +1,8 @@
 Grand Radar changelog
 
 Unreleased
+- Added theme-driven scanlines to the live radar overlay map (controlled independently via Grand Creator Kit's Radar tab Overlay Map Scanlines toggle, layered above terrain and below routes, player arrow, and icons, respecting Overall Opacity and soft-edge fade) and scanlines plus corner bracket ornaments to Grand Radar's settings panels, popout, setup wizard, dialogs, and dropdowns.
+- Icons now load and display before the radar background: removed the terrain-cell wait on marks, prioritized the QuestieDB NPC scan ahead of background terrain cell building with fast off-continent skipping and live streaming, and deferred atlas loading until icons start so quest and service icons appear immediately on login, reload, and zone changes.
 - Shared Grand Minimap Button: one movable, theme-colored button on the minimap with a hover/click tray that opens settings for every installed Grand addon (or opens Grand Radar settings directly when installed alone). Drag to move around the minimap, right-click to hide, or toggle Grand Minimap Button in settings (synced across all Grand addons).
 - Standardized slash commands to `/gradar`, `/grandradar`, and `/grad` (replacing `/gr`), and added the shared `/gdebug` command (`/gdebug` prints a concise status for each installed Grand addon; `/gdebug radar` opens the diagnostic report).
 

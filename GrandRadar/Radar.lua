@@ -451,6 +451,46 @@ local function mask(tex)
   end
 end
 
+-- Applies or removes the soft-edge vignette mask on the overlay scanline textures without inflating cell texture counts.
+local function maskScanlines()
+  if not (frame and frame.mask and frame.scanFrame and GN.ThemeKit and GN.ThemeKit.ScanlinesState) then return end
+  local st = GN.ThemeKit.ScanlinesState(frame.scanFrame)
+  if not (st and st.lines) then return end
+  local want = Radar.FadeOn()
+  for i = 1, #st.lines do
+    local tex = st.lines[i]
+    if tex and tex.AddMaskTexture then
+      if want and not tex._grMasked then
+        tex:AddMaskTexture(frame.mask); tex._grMasked = true
+      elseif not want and tex._grMasked and tex.RemoveMaskTexture then
+        tex:RemoveMaskTexture(frame.mask); tex._grMasked = false
+      end
+    end
+  end
+end
+
+local scanOpts = { alphaScale = 0.65, inset = 0, layer = "ARTWORK", sublevel = 0, maxLines = 480 }
+local lastScanSize = 0
+
+-- Applies the active theme's overlay map scanlines (controlled independently by palette.radarScanlines) above terrain and below routes/icons.
+function Radar.ApplyDecor(palette)
+  if not (frame and frame.scanFrame and GN.ThemeKit and GN.ThemeKit.ApplyScanlines) then return nil end
+  local p = palette or (GN.Themes and GN.Themes.DecorPalette())
+  local size = Radar.Size()
+  lastScanSize = size
+  frame.scanFrame:SetSize(size, size)
+  scanOpts.enabled = p and p.radarScanlines
+  scanOpts.height = size
+  local st = GN.ThemeKit.ApplyScanlines(frame.scanFrame, p, scanOpts)
+  maskScanlines()
+  if not leaving then frame.scanFrame:SetAlpha(Radar.Alpha()) end
+  frame.scanFrame:SetShown(st ~= nil and st.shown > 0 and not down and (Radar.On() or unlocked))
+  return st
+end
+
+-- Returns the overlay map's scanline layer frame (for tests and diagnostics).
+function Radar.ScanFrame() return frame and frame.scanFrame or nil end
+
 -- The next texture of a pool, made the first time it is needed (a solid colour, or the pool's picture tinted with it; masked); shown.
 local function texture(pool)
   pool.n = pool.n + 1
@@ -532,39 +572,50 @@ local function build()
   frame.backdrop:SetColorTexture(Radar.BACKDROP_COLOR[1], Radar.BACKDROP_COLOR[2], Radar.BACKDROP_COLOR[3], 1)
   frame.backdrop:SetAlpha(Radar.Backdrop())
   mask(frame.backdrop)
+  local baseLevel = frame:GetFrameLevel()
   for i = 1, 2 do
     worlds[i] = CreateFrame("Frame", nil, frame)
     worlds[i]:SetSize(1, 1)
     worlds[i]:SetPoint("CENTER", frame, "CENTER", 0, 0)
   end
   world = worlds[1]
+  frame.scanFrame = CreateFrame("Frame", nil, frame) -- above terrain/background cells, strictly below routes, player arrow, and icons
+  frame.scanFrame:SetAllPoints(frame)
+  frame.scanFrame:SetSize(Radar.Size(), Radar.Size())
+  frame.scanFrame:SetFrameLevel(baseLevel + 10)
   routeWorld = CreateFrame("Frame", nil, frame)
   routeWorld:SetSize(1, 1)
   routeWorld:SetPoint("CENTER", frame, "CENTER", 0, 0)
+  routeWorld:SetFrameLevel(baseLevel + 15)
   routePool.parent, routePool.anchor, routePool.max, routePool.color = routeWorld, routeWorld, Radar.MAX_ROUTE, { 1, 0.82, 0.22 }
   leadHost = CreateFrame("Frame", nil, frame) -- the first legs hang from this one, so the opacity of the terrain and route reaches them
   leadHost:SetSize(1, 1)
   leadHost:SetPoint("CENTER", frame, "CENTER", 0, 0)
+  leadHost:SetFrameLevel(baseLevel + 16)
   leadPool.parent, leadPool.anchor, leadPool.max, leadPool.color = leadHost, frame, Radar.MAX_LEAD, { 1, 0.82, 0.22 }
   routeBeads.parent, routeBeads.anchor, routeBeads.max, routeBeads.color = routeWorld, routeWorld, Radar.MAX_BEADS, { 1, 0.82, 0.22 }
   leadBeads.parent, leadBeads.anchor, leadBeads.max, leadBeads.color = leadHost, frame, Radar.MAX_LEAD * 60, { 1, 0.82, 0.22 }
-  frame.arrowRim = frame:CreateTexture(nil, "OVERLAY", nil, 3) -- a black copy of the arrow behind it, a little larger: an outline that shows on pale ground
+  frame.playerHost = CreateFrame("Frame", nil, frame)
+  frame.playerHost:SetAllPoints(frame)
+  frame.playerHost:SetFrameLevel(baseLevel + 20)
+  frame.arrowRim = frame.playerHost:CreateTexture(nil, "OVERLAY", nil, 3) -- a black copy of the arrow behind it, a little larger: an outline that shows on pale ground
   frame.arrowRim:SetVertexColor(0, 0, 0, 1)
   frame.arrowRim:SetPoint("CENTER")
-  frame.arrow = frame:CreateTexture(nil, "OVERLAY", nil, 4)
+  frame.arrow = frame.playerHost:CreateTexture(nil, "OVERLAY", nil, 4)
   frame.arrow:SetPoint("CENTER")
-  frame.cone = frame:CreateTexture(nil, "OVERLAY", nil, 3)
+  frame.cone = frame.playerHost:CreateTexture(nil, "OVERLAY", nil, 3)
   frame.cone:SetTexture(Radar.CONE)
   frame.cone:SetPoint("CENTER")
   frame.box = frame:CreateTexture(nil, "BACKGROUND")
   frame.box:SetAllPoints()
   frame.box:SetColorTexture(0.2, 0.5, 1, 0.12)
   frame.box:Hide()
-  frame.label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  frame.label = frame.playerHost:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   frame.label:SetPoint("TOP", frame, "TOP", 0, -8)
   frame:Hide()
   place()
   tintPlayer() -- a theme may have been applied before the frame existed
+  Radar.ApplyDecor()
 end
 
 -- Puts the theme's tint on your arrow and cone.
@@ -1048,6 +1099,7 @@ local function finishLeave()
   frame.arrowRim:SetAlpha(Radar.PlayerAlpha())
   frame.cone:SetAlpha(Radar.Cone())
   frame.backdrop:SetAlpha(Radar.Backdrop())
+  if frame.scanFrame then frame.scanFrame:SetAlpha(Radar.Alpha()) end
   hide()
   reset("the radar was hidden (the shatter ended)")
   visible = false
@@ -1102,6 +1154,7 @@ local function stepLeave(step)
   frame.arrowRim:SetAlpha(a * Radar.PlayerAlpha())
   frame.cone:SetAlpha(a * Radar.Cone())
   frame.backdrop:SetAlpha(a * Radar.Backdrop())
+  if frame.scanFrame then frame.scanFrame:SetAlpha(a * Radar.Alpha()) end
   if t >= dur then finishLeave() end
 end
 
@@ -1118,6 +1171,15 @@ function Radar.ApplyLive()
   frame:SetAlpha(1) -- the opacities are set on the parts: the terrain and route here, the icons and names in RadarMarks.lua (`alpha`, times their own); the backdrop, your arrow and the cone have it in their own opacities
   for _, f in ipairs({ worlds[1], worlds[2] }) do f:SetAlpha(Radar.Alpha()) end
   for _, f in ipairs({ routeWorld, leadHost }) do f:SetAlpha(Radar.Alpha() * Radar.RouteAlpha()) end
+  if frame.scanFrame then
+    if size ~= lastScanSize then
+      Radar.ApplyDecor()
+    else
+      if not leaving then frame.scanFrame:SetAlpha(Radar.Alpha()) end
+      local st = GN.ThemeKit and GN.ThemeKit.ScanlinesState and GN.ThemeKit.ScanlinesState(frame.scanFrame)
+      frame.scanFrame:SetShown(want and st ~= nil and st.shown > 0)
+    end
+  end
   if not leaving then
     frame.backdrop:SetAlpha(Radar.Backdrop())
     frame.arrow:SetAlpha(Radar.PlayerAlpha())
@@ -1158,6 +1220,7 @@ Radar.Apply = Radar.ApplyLive
 function Radar.ApplyFade()
   if not frame then return end
   mask(frame.backdrop)
+  maskScanlines()
   for _, list in ipairs({ cells, free, old and old.cells or {} }) do
     for _, cell in pairs(list) do
       for _, pool in ipairs(cell.pools) do for _, t in ipairs(pool.tex) do mask(t) end end
@@ -1525,6 +1588,7 @@ hide = function()
   trim(leadBeads, 0)
   hideTargets()
   if Radar.Marks then Radar.Marks.Hide() end
+  if frame.scanFrame then frame.scanFrame:Hide() end
   routeAt, lastX, lastY = nil, nil, nil
   worlds[1]:Hide()
   worlds[2]:Hide()
@@ -1594,6 +1658,10 @@ local function update(dt)
   if not frame:IsShown() then frame:Show(); Radar.Note("the frame was hidden while the radar was meant to show: shown again") end
   world:Show()
   if old then old.world:Show() end
+  if frame.scanFrame then
+    local st = GN.ThemeKit and GN.ThemeKit.ScanlinesState and GN.ThemeKit.ScanlinesState(frame.scanFrame)
+    frame.scanFrame:SetShown(st ~= nil and st.shown > 0)
+  end
   frame.arrow:Show()
   frame.arrowRim:Show()
   local face = src.Facing()
@@ -1638,6 +1706,8 @@ local function update(dt)
   end
   lastX, lastY = wx, wy
   state.px, state.py = ex, ey
+  -- Icons and marks update FIRST (ahead of background terrain cells) so pins appear immediately on login/reload/zone change.
+  if Radar.Marks then Radar.Marks.Update(map, ex, ey, step, u) end
   -- the cells to keep: worked out again when the player enters another cell or the zoom changes (zooming in keeps the cells that are still near, zooming out adds the ones outside;
   -- no cell is laid out again for a zoom)
   local ix, iy = Radar.CellOf(ex, ey)
@@ -1675,8 +1745,9 @@ local function update(dt)
       end
     end
   end
-  -- more cells to lay out: a job does them, a few rectangles a frame
-  if not job and (not failedAt or GetTime() - failedAt > Radar.RETRY_SECONDS) then
+  -- more cells to lay out: wait while Places is loading icons for this map so icons always finish before the radar background starts
+  local placesBusy = GN.Places and GN.Places.Building and GN.Places.Building(map)
+  if not job and not placesBusy and (not failedAt or GetTime() - failedAt > Radar.RETRY_SECONDS) then
     for _, w in ipairs(wanted) do
       local c = cells[w.key]
       if not (c and c.ready) then
@@ -1726,7 +1797,6 @@ local function update(dt)
   routeSlid = slide(routeWorld, routeSt, routeSlid, ex, ey, u)
   paintTargets(step)
   paintLeads(ex, ey, panned)
-  if Radar.Marks then Radar.Marks.Update(map, ex, ey, step, u) end
 end
 
 -- One line with the engine's state (cells, swap, job, shatter, textures, the frame loop, memory): what the recorder keeps twice a second and the dump begins with. Returns text.
@@ -1912,14 +1982,7 @@ end
 function Radar.Swapping() return old ~= nil end
 
 -- What the marks module (RadarMarks.lua) needs of the engine: the frame, the sliding of a world frame, the size of a screen pixel.
--- Whether the cell a point lies in is drawn (laid out and in the generation on show): marks are shown only on ground the radar has drawn.
-local function ready(x, y)
-  local ix, iy = Radar.CellOf(x, y)
-  if not ix then return false end
-  local c = (old and old.cells or cells)[ix .. ":" .. iy]
-  return c ~= nil and c.ready == true
-end
-Radar.Host = { frame = function() return frame end, slide = slide, pixel = pixel, ready = ready }
+Radar.Host = { frame = function() return frame end, slide = slide, pixel = pixel }
 
 function Radar.Start()
   if driver or not CreateFrame then return end
