@@ -19,7 +19,7 @@ A standalone, see-through vector overlay map for World of Warcraft Forever (clie
 ```powershell
 cd D:\dev\mods\wowf
 # -u skull: Linux user.  bash -c: run the quoted line there
-wsl -u skull bash -c '$HOME/gn_atlas_venv/bin/python ./gn-tools/harness/radar_smoke.py'
+wsl -u skull bash -c '$HOME/gn_atlas_venv/bin/python ./grand-tools/harness/radar_smoke.py'
 ```
 
 ## Where things live
