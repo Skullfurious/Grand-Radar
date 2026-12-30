@@ -4,7 +4,7 @@ A standalone, see-through vector overlay map for World of Warcraft Forever (clie
 
 ## Status
 
-- Released: `v1.0.3` is tagged and published (GitHub Release + CurseForge `1892865`). All four TOC files and `GR.version` are now on dev `1.0.4` with an `Unreleased` section in `CHANGELOG.txt`. Theme-driven scanlines (independent `radarScanlines` on the live overlay map; `scanlines` + `cornerOrnaments` on settings, popout, wizard, dialogs, and dropdowns) are wired, and icons now load and render ahead of background terrain cells.
+- Released: `v1.0.3` is tagged and published (GitHub Release + CurseForge `1892865`). All four TOC files and `GR.version` are now on dev `1.0.4` with an `Unreleased` section in `CHANGELOG.txt`. Registered 10 boolean settings in `GrandThemeLink.settings` (with live language refresh; zero weather bounding boxes registered), wired theme-driven scanlines and corner ornaments, and prioritized icon loading ahead of background terrain cells.
 - **Next:** split `Radar.lua` (1,932 lines) along its existing parts, with no change in behavior.
 - Backlog: `NEXT_STEPS.md`.
 

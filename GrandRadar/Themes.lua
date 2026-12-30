@@ -238,6 +238,100 @@ Kit.RegisterDebug("radar", {
   end,
 })
 
+-- Refreshes the settings panel and popout window if built.
+local function refreshSettings()
+  if GR.Settings and GR.Settings.Refresh then GR.Settings.Refresh() end
+end
+
+-- Publishes Grand Radar's key boolean toggles into the shared GrandThemeLink.settings registry (idempotent on locale change).
+local function registerSettings()
+  if not Kit.RegisterSettings then return end
+  Kit.RegisterSettings("GrandRadar", {
+    {
+      id = "radar.show",
+      label = L["Show Radar"],
+      get = function() return GR.Radar ~= nil and GR.Radar.On() or false end,
+      set = function(v) if GR.Radar then GR.Radar.SetOn(v and true or false) end; refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar map overlay show hide toggle",
+    },
+    {
+      id = "radar.unlock",
+      label = L["Unlock To Move"],
+      get = function() return GR.Radar ~= nil and GR.Radar.Unlocked() or false end,
+      set = function(v) if GR.Radar then GR.Radar.Unlock(v and true or false) end; refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar unlock lock move drag position",
+    },
+    {
+      id = "radar.fade",
+      label = L["Fade Edges"],
+      get = function() return GR.Radar ~= nil and GR.Radar.FadeOn() or false end,
+      set = function(v) if GR.Radar then GR.Radar.SetFade(v and true or false) end; refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar fade edges circle alpha",
+    },
+    {
+      id = "radar.shatter",
+      label = L["Shatter On Hide"],
+      get = function() return GR.Radar ~= nil and GR.Radar.ShatterOn() or false end,
+      set = function(v) if GR.Radar then GR.Radar.SetShatter(v and true or false) end; refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar shatter hide animation effect",
+    },
+    {
+      id = "radar.givers",
+      label = L["Quest Givers / Turn-ins"],
+      get = function() return GR.Places ~= nil and GR.Places.On("givers") or false end,
+      set = function(v) if GR.Places then GR.Places.Set("givers", v and true or false) end; refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar quest givers turn-ins marks icons",
+    },
+    {
+      id = "radar.objectives",
+      label = L["Quest Objectives"],
+      get = function() return GR.Places ~= nil and GR.Places.On("objectives") or false end,
+      set = function(v) if GR.Places then GR.Places.Set("objectives", v and true or false) end; refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar quest objectives marks icons",
+    },
+    {
+      id = "radar.services",
+      label = L["Vendors & Services"],
+      get = function() return GR.Places ~= nil and GR.Places.On("services") or false end,
+      set = function(v) if GR.Places then GR.Places.Set("services", v and true or false) end; refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar vendors services repair inn flight marks icons",
+    },
+    {
+      id = "radar.names",
+      label = L["Names Beside Icons"],
+      get = function() return GR.Places ~= nil and GR.Places.On("names") or false end,
+      set = function(v) if GR.Places then GR.Places.Set("names", v and true or false) end; refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar names labels icons marks",
+    },
+    {
+      id = "radar.matchAll",
+      label = L["Match All Grand Addons"],
+      get = Kit.Linked,
+      set = function(v) Kit.SetLinked(v and true or false); refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar theme match all grand addons link sync",
+    },
+    {
+      id = "radar.hub",
+      label = L["Grand Minimap Button"],
+      get = Kit.HubShown,
+      set = function(v) Kit.SetHubShown(v and true or false); refreshSettings() end,
+      combatSafe = true,
+      keywords = "radar minimap button hub icon",
+    },
+  })
+end
+if GR.OnLocaleChange then GR.OnLocaleChange(registerSettings) end
+registerSettings()
+
 GR.On("PLAYER_LOGIN", function()
   T.Apply()
   if not CreateFrame then return end
