@@ -1,5 +1,7 @@
 Grand Radar changelog
 
+Unreleased
+
 1.0.3 (2026-12-29)
 - Added German, Spanish, French, Korean, Brazilian Portuguese, Russian, Simplified Chinese and Traditional Chinese translations. The Language list is in the settings and the setup tour.
 - Added shared Grand color themes with Match All Grand Addons, so a theme picked in any Grand addon applies to all of them. Default is the starting theme, and the original Radar colors remain available.

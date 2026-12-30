@@ -11,7 +11,7 @@
 ## Notes-zhTW: 疊加在遊戲畫面上的透明向量地圖（牆壁、地面邊緣、等高線、任務與服務標記，可選擇顯示 Grand Navigator 路線）。輸入 /gradar 開啟設定。
 ## Category: Grand Radar
 ## Author: skullfurious
-## Version: 1.0.3
+## Version: 1.0.4
 ## X-Curse-Project-ID: 1892865
 ## SavedVariables: GrandRadarDB
 ## OptionalDeps: GrandCreatorKit, GrandNavigator, ShortestPathForever, Pathlab, Polestar, QuestieDB, GrandCompassHUD
