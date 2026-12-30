@@ -34,7 +34,7 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
    - `GrandRadar_Data_KA` *(Kalimdor)*
    - `GrandRadar_Data_ZI` *(Zephras Isle)*
 2. Fully restart World of Warcraft and verify **Grand Radar** and its data packs are enabled on the character select screen.
-3. Open settings with `/gradar` (or `/gr`), or press the default radar hotkey (`` ` ``).
+3. Open settings with `/gradar` (or `/grandradar`, `/grad`), or press the default radar hotkey (`` ` ``).
 
 ---
 
@@ -55,7 +55,7 @@ The radar automatically hides while the World Map is open, inside instances, and
 
 ## Slash Commands
 
-Use `/gradar` or `/gr`:
+Use `/gradar`, `/grandradar`, or `/grad`:
 
 | Command | Action |
 |---|---|
@@ -72,8 +72,9 @@ Use `/gradar` or `/gr`:
 | `/gradar givers \| objectives \| services \| names [on\|off]` | Toggle QuestieDB map marks and labels |
 | `/gradar <setting> <value>` | Set any numeric option (`scale`, `size`, `alpha`, `walls`, `fill`, `floors`, `props`, `roads`, `contours`, `streets`, `route`, `cone`, `budget`, etc.) |
 | `/gradar rebuild` | Rebuild all radar cells from scratch without `/reload` |
-| `/gradar diag` | Open a copyable diagnostic report |
+| `/gradar diag` | Open a copyable diagnostic report (also `/gdebug radar`) |
 | `/gradar help` | Print command summary in chat |
+| `/gdebug` | Print a concise status summary for every installed Grand addon |
 
 ---
 

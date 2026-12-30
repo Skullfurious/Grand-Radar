@@ -131,6 +131,36 @@ Kit.RegisterHub("radar", {
   refresh = changed,
 })
 
+-- Concise status summary for the shared /gdebug command.
+local function DebugStatus()
+  local R = GR.Radar
+  local cellsReady = 0
+  if R and R.Drawn then
+    local _, _, _, ready = R.Drawn()
+    cellsReady = ready or 0
+  end
+  local prov = GR.RadarSource and GR.RadarSource.ActiveLabel and GR.RadarSource.ActiveLabel() or "none"
+  return {
+    string.format("v%s | radar=%s | cells=%d size=%s zoom=%s | theme=%s",
+      tostring(GR.version), R and R.On and R.On() and "on" or "off", cellsReady,
+      tostring(R and R.Size and R.Size() or "?"), tostring(R and R.Scale and R.Scale() or "?"), tostring(T.Current())),
+    string.format("routes=%s | matchAll=%s | errors=%d",
+      tostring(prov), Kit.Linked() and "on" or "off", GR.errorCount or 0),
+  }
+end
+
+Kit.RegisterDebug("radar", {
+  title = "Grand Radar",
+  order = 40,
+  aliases = { "rad", "gradar", "grad" },
+  status = DebugStatus,
+  detail = function()
+    if GR.Radar and GR.Radar.Diagnose and GR.ShowText then
+      GR.ShowText(GR.L["Grand Radar Diagnostics (Ctrl+A, Ctrl+C to copy)"], GR.Radar.Diagnose())
+    end
+  end,
+})
+
 GR.On("PLAYER_LOGIN", function()
   T.Apply()
   if not CreateFrame then return end

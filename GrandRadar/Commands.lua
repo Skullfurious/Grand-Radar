@@ -1,4 +1,4 @@
--- Grand Radar slash commands: /gradar (and /gr).
+-- Grand Radar slash commands: /gradar, /grandradar, /grad.
 
 local GR = GrandRadar
 local P = GR.Print
@@ -95,7 +95,7 @@ local function handle(args)
 end
 
 GR.Cmd = handle
-SLASH_GRANDRADAR1, SLASH_GRANDRADAR2 = "/gradar", "/gr"
+SLASH_GRANDRADAR1, SLASH_GRANDRADAR2, SLASH_GRANDRADAR3 = "/gradar", "/grandradar", "/grad"
 SlashCmdList["GRANDRADAR"] = GR.Guard("cmd", handle)
 
 GR.On("PLAYER_LOGIN", function()

@@ -10,7 +10,7 @@ A standalone, see-through vector overlay map for World of Warcraft Forever (clie
 
 ## Facts
 
-- Commands: `/gradar`, `/gr` (`help`, `install` for the setup tour). Saved variables: `GrandRadarDB` (`opts`, `presets`, `radarDiag`, `migrated`); `radar*` keys are imported once from `GrandNavigatorDB.opts`.
+- Commands: `/gradar`, `/grandradar`, `/grad` (`help`, `install` for the setup tour; plus shared `/gdebug` / `/gdebug radar`). Saved variables: `GrandRadarDB` (`opts`, `presets`, `radarDiag`, `migrated`); `radar*` keys are imported once from `GrandNavigatorDB.opts`.
 - Bindings: `GRANDRADAR_TOGGLE` (backtick by default when free; tap toggles, hold + wheel zooms, hold + left-drag pans), `GRANDRADAR_ZOOMIN`, `GRANDRADAR_ZOOMOUT`.
 - Built-in presets: Default, Balanced, Minimal, High Contrast, City Detail.
 - Route providers, through their public APIs, all optional: Grand Navigator, Shortest Path Forever, PathLab, Polestar.
@@ -46,7 +46,7 @@ Load order is `GrandRadar/GrandRadar.toc`. Data addons: `GrandRadar_Data_EK/`, `
 
 ## Code
 
-- Allowed globals: `GrandThemeLink`, `GrandRadar`, `GrandRadarDB`, `GrandRadar_Binding`, `BINDING_NAME_GRANDRADAR_*`, `SLASH_GRANDRADAR1/2`, `SlashCmdList["GRANDRADAR"]`.
+- Allowed globals: `GrandThemeLink`, `GrandRadar`, `GrandRadarDB`, `GrandRadar_Binding`, `BINDING_NAME_GRANDRADAR_*`, `SLASH_GRANDRADAR1/2/3`, `SLASH_GRANDDEBUG1`, `SlashCmdList["GRANDRADAR"]`, `SlashCmdList["GRANDDEBUG"]`.
 - Read client globals through `GR.Global(name)`; test overrides go in `GR.fakes`. Check client numbers with `GR.Finite` / `GR.GoodNumber` / `GR.GoodXY`.
 - Guard every event handler, script callback and slash command with `GR.Guard` / `GR.Timed` / `GR.On`.
 - Layout and decoding run inside `GR.Run` and yield through `GR.Slice()` within `GR.FrameBudget` (2.5 ms at most).
