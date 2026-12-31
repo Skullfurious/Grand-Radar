@@ -15,14 +15,19 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
   - `GrandRadar_Data_EK` — Eastern Kingdoms
   - `GrandRadar_Data_KA` — Kalimdor
   - `GrandRadar_Data_ZI` — Zephras Isle
+- **Icon-First Loading** — Quest and service marks load and display before terrain background cells build, with prioritized QuestieDB NPC scanning and fast off-continent skipping so icons appear immediately on login, reload, and zone changes.
 - **Smooth Hardware-Scaled Zoom & Pan** — Cells lay out once at a fixed world scale; zooming magnifies smoothly without rebuilding geometry, while off-screen cell culling, wall merging, detail levels, and a configurable texture budget keep framerates steady.
 - **Grand Compass HUD–Aligned Options & Presets** — Three-column Blizzard Options canvas (`Esc > Options > AddOns > Grand Radar`) plus a movable live-preview popout (`/gradar config`) with click-to-type numeric boxes and 5 built-in presets (`Default`, `Balanced`, `Minimal`, `High Contrast`, `City Detail`) alongside custom saved presets.
-- **Themes** — The same color themes as the other Grand addons, plus your own made in Grand Creator Kit. **Match All Grand Addons** keeps all of them on one theme.
-- **Setup Tour** — Opens on first run to pick a preset, theme, hotkey, map marks, and route addon. Run it again with `/gradar install`.
-- **Optional Companion Integrations** — Zero hard dependencies:
+- **Themes, Overlay Scanlines & Corner Ornaments** — Shares all 24 built-in themes and custom themes from **Grand Creator Kit** with **Match All Grand Addons**. Supports theme-driven scanlines on the live radar overlay map (independent toggle on Creator Kit's Radar tab, layered above terrain and below routes, player arrow, and icons, respecting Overall Opacity and soft-edge fade) plus scanlines and corner ornaments on settings panels, the popout, setup wizard, dialogs, and dropdowns.
+- **Shared Hub, Spotlight & Weather Exemption** — Registers with the shared **Grand Minimap Button** hub, exposes live boolean toggles for **Grand Spotlight** `[Setting]` search, and is explicitly exempt from **Grand Creator Kit** ambient weather snowbanks so the overlay remains unobstructed.
+- **Setup Tour & 9 Languages** — Opens on first run to pick a preset, theme, hotkey, map marks, and route addon (`/gradar install`). Supports English, German (`deDE`), Spanish (`esES` / `esMX`), French (`frFR`), Korean (`koKR`), Brazilian Portuguese (`ptBR` / `ptPT`), Russian (`ruRU`), Simplified Chinese (`zhCN`), and Traditional Chinese (`zhTW`), switching live without a reload.
+- **Optional Companion Integrations (Zero Hard Dependencies)** — All six Grand addons work standalone and connect automatically:
   - **Grand Navigator** — Automatically draws active walking routes (matching your chosen line style) and the active beacon target via `GrandNavigatorAPI`.
-  - **Shortest Path Forever, PathLab, Polestar** — Draws their routes instead. Choose the route addon in `/gradar` when more than one is installed.
-  - **QuestieDB** — Optionally displays available quest givers (`!`), turn-ins (`?`), quest objective diamonds, and nearby service NPCs (vendors, repair, inns, flight masters, banks, trainers) directly from `LibQuestieDB` with zero duplicated databases.
+  - **Grand Creator Kit** — Custom themes, overlay map scanlines toggle, and live preview.
+  - **Grand Spotlight** — Searches and toggles live Grand Radar `[Setting]` switches from `Ctrl+Space`.
+  - **Grand Compass HUD & Grand Notifier** — Share the same 24 themes, **Match All Grand Addons**, and **Grand Minimap Button** hub.
+  - **Shortest Path Forever, PathLab, Polestar** — Draws their routes as alternatives; choose your route provider in `/gradar` when more than one is installed.
+  - **QuestieDB** — Optionally displays available quest givers (`!`), turn-ins (`?`), quest objective diamonds, and nearby service NPCs (vendors, repair, inns, flight masters, banks, trainers) directly from `LibQuestieDB` without duplicating databases.
 
 ---
 
@@ -34,7 +39,7 @@ Grand Radar draws crisp building walls, cliff & water edges, terrain and street 
    - `GrandRadar_Data_KA` *(Kalimdor)*
    - `GrandRadar_Data_ZI` *(Zephras Isle)*
 2. Fully restart World of Warcraft and verify **Grand Radar** and its data packs are enabled on the character select screen.
-3. Open settings with `/gradar` (or `/grandradar`, `/grad`), or press the default radar hotkey (`` ` ``).
+3. Open settings with `/gradar` (or `/grandradar`, `/grad`), via the shared **Grand Minimap Button**, or press the default radar hotkey (`` ` ``).
 
 ---
 
