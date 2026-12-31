@@ -1,5 +1,8 @@
 Grand Radar changelog
 
+Unreleased
+- Fixed overlay map scanline flicker and stairstepping: synced `ThemeKit.lua` with physical-pixel snapping (Y positions, line thickness, and spacing locked to whole screen pixels with `SetSnapToPixelGrid`/`SetTexelSnappingBias` guards and a unified 2 px/s default scroll speed), disabled duplicate `OnSizeChanged` re-layout on `frame.scanFrame`, wired `onLayout` so `maskScanlines()` masks newly created line textures immediately, and included `scanlineScroll` and `scanlineSpeed` in `decorSignature`.
+
 1.0.4 (2026-12-30)
 - Shared Settings Registration: registered Grand Radar's key boolean toggles in `GrandThemeLink.settings` (with live language updates) so addons like Grand Spotlight can search and toggle them safely. Grand Radar remains exempt from ambient weather bounding boxes.
 - Added theme-driven scanlines to the live radar overlay map (controlled independently via Grand Creator Kit's Radar tab Overlay Map Scanlines toggle, layered above terrain and below routes, player arrow, and icons, respecting Overall Opacity and soft-edge fade) and scanlines plus corner bracket ornaments to Grand Radar's settings panels, popout, setup wizard, dialogs, and dropdowns.

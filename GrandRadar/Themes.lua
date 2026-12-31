@@ -136,9 +136,10 @@ local function decorSignature(p)
   if not p then return "" end
   local sc = p.scanlineColor or { 0, 0, 0 }
   local ac = p.accent or p.edge or { 1, 0.82, 0 }
-  return string.format("%s|%s|%s|%.3f|%.1f|%.3f,%.3f,%.3f|%.3f,%.3f,%.3f",
+  return string.format("%s|%s|%s|%.3f|%.1f|%s|%.2f|%.3f,%.3f,%.3f|%.3f,%.3f,%.3f",
     tostring(p.scanlines), tostring(p.radarScanlines), tostring(p.cornerOrnaments),
     tonumber(p.scanlineAlpha) or 0, tonumber(p.scanlineSpacing) or 0,
+    tostring(p.scanlineScroll), tonumber(p.scanlineSpeed) or 0,
     sc[1] or 0, sc[2] or 0, sc[3] or 0, ac[1] or 0, ac[2] or 0, ac[3] or 0)
 end
 

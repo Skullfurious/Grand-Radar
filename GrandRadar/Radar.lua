@@ -469,7 +469,7 @@ local function maskScanlines()
   end
 end
 
-local scanOpts = { alphaScale = 0.65, inset = 0, layer = "ARTWORK", sublevel = 0, maxLines = 480 }
+local scanOpts = { alphaScale = 0.65, inset = 0, layer = "ARTWORK", sublevel = 0, maxLines = 480, autoResize = false, onLayout = maskScanlines }
 local lastScanSize = 0
 
 -- Applies the active theme's overlay map scanlines (controlled independently by palette.radarScanlines) above terrain and below routes/icons.
