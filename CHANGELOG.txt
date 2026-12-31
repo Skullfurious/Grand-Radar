@@ -1,6 +1,6 @@
 Grand Radar changelog
 
-Unreleased
+1.0.4 (2026-12-30)
 - Shared Settings Registration: registered Grand Radar's key boolean toggles in `GrandThemeLink.settings` (with live language updates) so addons like Grand Spotlight can search and toggle them safely. Grand Radar remains exempt from ambient weather bounding boxes.
 - Added theme-driven scanlines to the live radar overlay map (controlled independently via Grand Creator Kit's Radar tab Overlay Map Scanlines toggle, layered above terrain and below routes, player arrow, and icons, respecting Overall Opacity and soft-edge fade) and scanlines plus corner bracket ornaments to Grand Radar's settings panels, popout, setup wizard, dialogs, and dropdowns.
 - Icons now load and display before the radar background: removed the terrain-cell wait on marks, prioritized the QuestieDB NPC scan ahead of background terrain cell building with fast off-continent skipping and live streaming, and deferred atlas loading until icons start so quest and service icons appear immediately on login, reload, and zone changes.

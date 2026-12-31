@@ -1,20 +1,5 @@
-- Added German, Spanish, French, Korean, Brazilian Portuguese, Russian, Simplified Chinese and Traditional Chinese translations. The Language list is in the settings and the setup tour.
-- Added shared Grand color themes with Match All Grand Addons, so a theme picked in any Grand addon applies to all of them. Default is the starting theme, and the original Radar colors remain available.
-- Your own themes are made in the separate addon Grand Creator Kit.
-- Added a setup tour on first run, also opened with /gradar install.
-- Added a route provider choice (Grand Navigator, Shortest Path Forever, PathLab, Polestar) with a warning when more than one is present.
-- Added roads and dirt trails to the map, with their own opacity (Roads).
-- Added trees, tents, rocks and other solid objects to the map, with their own opacity (Trees & Objects). Bushes and anything you can walk through are left out.
-- Lighter defaults: smaller radar, wall merging on, height lines on (one every 8 yards of height), default line budget of 8,000, and other floors, street contours and the vision cone off.
-- The former Performance preset is now Default. A Balanced preset keeps a fuller look.
-- The line budget is spent on the ground nearest you first.
-- Layers that are off are no longer read or laid out, so the map appears sooner.
-- A new route stops being placed at every redraw once the part in view is drawn. Long routes cost much less.
-- Taking, dropping or handing in a quest no longer works out the places of every other quest again.
-- Less work for each line drawn, and next to none while the radar is hidden.
-- Added a Hotkey button to the settings windows.
-- Overall Opacity now covers the whole radar, including icons, labels, your arrow, the vision cone and the backdrop.
-- Fixed quest givers missing after a level-up until the next quest event.
-- Fixed several hundred quest givers that QuestieDB does not flag never showing.
-- Fixed the default backtick binding being set for only one character.
-- Fixed the live popout closing when the game's settings window closed.
+- Shared Settings Registration: registered Grand Radar's key boolean toggles in `GrandThemeLink.settings` (with live language updates) so addons like Grand Spotlight can search and toggle them safely. Grand Radar remains exempt from ambient weather bounding boxes.
+- Added theme-driven scanlines to the live radar overlay map (controlled independently via Grand Creator Kit's Radar tab Overlay Map Scanlines toggle, layered above terrain and below routes, player arrow, and icons, respecting Overall Opacity and soft-edge fade) and scanlines plus corner bracket ornaments to Grand Radar's settings panels, popout, setup wizard, dialogs, and dropdowns.
+- Icons now load and display before the radar background: removed the terrain-cell wait on marks, prioritized the QuestieDB NPC scan ahead of background terrain cell building with fast off-continent skipping and live streaming, and deferred atlas loading until icons start so quest and service icons appear immediately on login, reload, and zone changes.
+- Shared Grand Minimap Button: one movable, theme-colored button on the minimap with a hover/click tray that opens settings for every installed Grand addon (or opens Grand Radar settings directly when installed alone). Drag to move around the minimap, right-click to hide, or toggle Grand Minimap Button in settings (synced across all Grand addons).
+- Standardized slash commands to `/gradar`, `/grandradar`, and `/grad` (replacing `/gr`), and added the shared `/gdebug` command (`/gdebug` prints a concise status for each installed Grand addon; `/gdebug radar` opens the diagnostic report).
