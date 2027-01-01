@@ -11,6 +11,7 @@ move-folders:
   GrandRadar/GrandRadar: GrandRadar
 
 ignore:
+  - docs
   - README.md
   - AGENTS.md
   - CLAUDE.md
