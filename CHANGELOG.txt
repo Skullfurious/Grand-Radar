@@ -1,6 +1,6 @@
 Grand Radar changelog
 
-Unreleased
+1.0.5 (2027-01-01)
 - Fixed overlay map scanline flicker and stairstepping: synced `ThemeKit.lua` with physical-pixel snapping (Y positions, line thickness, and spacing locked to whole screen pixels with `SetSnapToPixelGrid`/`SetTexelSnappingBias` guards and a unified 2 px/s default scroll speed), disabled duplicate `OnSizeChanged` re-layout on `frame.scanFrame`, wired `onLayout` so `maskScanlines()` masks newly created line textures immediately, and included `scanlineScroll` and `scanlineSpeed` in `decorSignature`.
 
 1.0.4 (2026-12-30)

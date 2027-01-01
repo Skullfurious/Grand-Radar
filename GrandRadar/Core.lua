@@ -4,7 +4,7 @@
 GrandRadar = GrandRadar or {}
 local GR = GrandRadar
 
-GR.version = "1.0.4"
+GR.version = "1.0.5"
 GR.budget = 2.5           -- ms per frame ceiling for background radar layout work
 GR.guardShare = 0.4       -- share of base frame time the scheduler may use
 GR.hitchSlack = 8
